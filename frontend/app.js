@@ -131,15 +131,31 @@ function choose(i) {
   closeList();
 }
 
+// Si cerca solo il nome, cioè quanto viene prima della prima virgola: cancellando «Venezia, Veneto»
+// lettera per lettera la ricerca resta «Venezia» e la risposta già avuta si riusa senza chiederla di nuovo.
+const queryOf = (text) => text.split(",")[0].trim();
+let cache = { q: null, list: null };
+
+async function fetchPlaces(q) {
+  if (cache.q === q) return cache.list;
+  const r = await fetch("/api/citta?q=" + encodeURIComponent(q));
+  if (r.status === 429) throw new Error("troppe");
+  if (!r.ok) throw new Error();
+  const list = await r.json();
+  cache = { q, list };
+  return list;
+}
+
 async function search(q) {
   const seq = ++searchSeq;
   try {
-    const r = await fetch("/api/citta?q=" + encodeURIComponent(q));
+    const list = await fetchPlaces(q);
     if (seq !== searchSeq) return;
-    if (!r.ok) throw new Error();
-    renderList(await r.json(), "Nessun luogo trovato");
-  } catch {
-    if (seq === searchSeq) renderList([], "Ricerca non disponibile, riprova");
+    renderList(list, "Nessun luogo trovato");
+  } catch (err) {
+    if (seq === searchSeq) renderList([], err.message === "troppe"
+      ? "Troppe ricerche in poco tempo: aspetta qualche secondo"
+      : "Ricerca non disponibile, riprova");
   }
 }
 
@@ -147,10 +163,14 @@ el.citta.addEventListener("input", () => {
   selected = null;
   clearTimeout(timer);
   searchSeq++;
-  const q = el.citta.value.trim();
+  const q = queryOf(el.citta.value);
   if (q.length < 2) { searchSeq++; closeList(); return; }
-  timer = setTimeout(() => search(q), 250);
+  timer = setTimeout(() => search(q), 300);
 });
+
+// Dopo un calcolo il campo contiene il luogo scelto: al primo clic lo seleziono tutto, così si scrive il nuovo
+// luogo senza doverlo cancellare.
+el.citta.addEventListener("focus", () => { if (selected && el.citta.value) el.citta.select(); });
 
 el.citta.addEventListener("keydown", (e) => {
   const open = !el.elenco.hidden && options.length > 0;
@@ -173,18 +193,14 @@ el.citta.addEventListener("blur", () => {
 
 // Luogo scritto per intero senza sceglierlo dall'elenco: lo cerco e, se è chiaro quale sia, lo prendo.
 async function resolveTyped() {
-  const q = el.citta.value.trim();
+  const q = queryOf(el.citta.value);
   if (selected || q.length < 2) return;
   clearTimeout(timer);
   const seq = ++searchSeq;
   let list;
-  try {
-    const r = await fetch("/api/citta?q=" + encodeURIComponent(q));
-    if (!r.ok) return;
-    list = await r.json();
-  } catch { return; }
+  try { list = await fetchPlaces(q); } catch { return; }
   if (seq !== searchSeq || selected) return;
-  const i = matchTyped(list, q);
+  const i = matchTyped(list, el.citta.value);
   if (i >= 0) { options = list; choose(i); return; }
   renderList(list, "Nessun luogo trovato");
   el.citta.focus();

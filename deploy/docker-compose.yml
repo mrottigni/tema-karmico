@@ -36,9 +36,9 @@ services:
       # Il browser deve usare sempre https per questo indirizzo.
       - traefik.http.middlewares.karmico-hsts.headers.stsSeconds=31536000
       # Seconda linea di difesa (l'app ha il proprio limite, 30 calcoli al minuto per IP): larga.
-      - traefik.http.middlewares.karmico-limite.ratelimit.average=60
+      - traefik.http.middlewares.karmico-limite.ratelimit.average=180
       - traefik.http.middlewares.karmico-limite.ratelimit.period=1m
-      - traefik.http.middlewares.karmico-limite.ratelimit.burst=20
+      - traefik.http.middlewares.karmico-limite.ratelimit.burst=60
       # Le richieste sono di poche decine di byte.
       - traefik.http.middlewares.karmico-corpo.buffering.maxRequestBodyBytes=8192
 

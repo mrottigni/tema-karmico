@@ -116,8 +116,8 @@ def test_rate_limit_per_chiave():
 
 def test_rate_limit_http(client):
     h = {"X-Real-IP": "9.9.9.9"}
-    codes = [client.get("/api/citta?q=rom", headers=h).status_code for _ in range(31)]
-    assert codes[:30] == [200] * 30 and codes[30] == 429
+    codes = [client.get("/api/citta?q=rom", headers=h).status_code for _ in range(121)]
+    assert codes[:120] == [200] * 120 and codes[120] == 429
     r = client.get("/api/citta?q=rom", headers=h)
     assert r.json() == {"errore": "Troppe richieste, riprova tra un minuto"}
     assert client.get("/api/citta?q=rom", headers={"X-Real-IP": "8.8.8.8"}).status_code == 200
@@ -206,3 +206,13 @@ def test_cache_control(ephe, places_db, fake_testi, monkeypatch):
     assert c.get("/app.js").headers["cache-control"] == "no-cache"
     assert c.get("/").headers["cache-control"] == "no-cache"
     assert c.get("/api/citta", params={"q": "ro"}).headers["cache-control"] == "no-store"
+
+
+def test_limiti_separati_ricerche_e_calcoli(client):
+    h = {"X-Real-IP": "6.6.6.6"}
+    body = {"data": "1970-07-15", "ora": "10:00", "citta_id": 3169070, "scostamento_utc": None, "nome": None}
+    for _ in range(60):
+        assert client.get("/api/citta?q=rom", headers=h).status_code == 200
+    codes = [client.post("/api/tema", json=body, headers=h).status_code for _ in range(31)]
+    assert codes[:30] == [200] * 30 and codes[30] == 429
+    assert client.get("/api/citta?q=rom", headers=h).status_code == 200

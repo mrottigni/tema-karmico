@@ -101,7 +101,9 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
             local.ready = True
     places = Places(cities_db or data_dir / "cities.sqlite")
     readings = Readings(Path(testi_dir))
-    limiter = RateLimiter(30)
+    # Le ricerche delle città partono mentre si scrive (anche cancellando), quindi hanno un limite più largo
+    # dei calcoli; i due limiti sono separati, così le ricerche non consumano i calcoli e viceversa.
+    limiti = {"ricerche": RateLimiter(120), "calcoli": RateLimiter(30)}
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -109,7 +111,8 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
         async def pulizia():
             while True:
                 await asyncio.sleep(60)
-                limiter.pulisci(_time.monotonic())
+                for limiter in limiti.values():
+                    limiter.pulisci(_time.monotonic())
         compito = asyncio.create_task(pulizia())
         try:
             yield
@@ -125,6 +128,7 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
             # X-Real-IP è affidabile solo perché il contenitore non pubblica porte: si arriva
             # solo da Traefik, che scarta l'X-Real-IP del client e lo riscrive con il suo IP.
             key = request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
+            limiter = limiti["ricerche" if request.url.path == "/api/citta" else "calcoli"]
             if not limiter.allow(key, _time.monotonic()):
                 return _err(429, "Troppe richieste, riprova tra un minuto")
             if request.method == "POST":

@@ -53,8 +53,9 @@ mancano database città ed effemeridi.
 
 Il sito gira in un contenitore Docker dietro il Traefik già presente sulla VPS (condiviso con altri
 servizi), con una rete Docker sua. Traefik fa https (Let's Encrypt), HSTS, un limite largo di richieste
-(60 al minuto per IP) e rifiuta corpi oltre 8 KB; l'app aggiunge le altre intestazioni di sicurezza e il suo
-limite (30 richieste al minuto per IP, sull'IP che Traefik scrive in `X-Real-IP` scartando quello del client).
+(180 richieste al minuto per IP, contando anche pagine e caratteri) e rifiuta corpi oltre 8 KB; l'app aggiunge le altre intestazioni di sicurezza e il suo
+limite (per IP, sull'IP che Traefik scrive in `X-Real-IP` scartando quello del client: 120 ricerche di città
+e 30 calcoli al minuto, contati a parte).
 Il contenitore non pubblica porte, non scrive su disco, non tiene registri degli accessi e non ha bisogno di
 internet: l'immagine contiene già città ed effemeridi, quindi si costruisce qui e si porta sulla VPS.
 
