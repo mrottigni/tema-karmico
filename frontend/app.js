@@ -1,0 +1,314 @@
+"use strict";
+
+// Segnaposto: da sostituire con l'indirizzo reale del codice sorgente al deploy.
+const SOURCE_URL = "https://example.org/sorgente-da-impostare";
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  form: $("modulo"), nome: $("nome"), data: $("data"), ora: $("ora"), oraIgnota: $("ora-ignota"),
+  citta: $("citta"), elenco: $("citta-elenco"), cittaStato: $("citta-stato"), scost: $("scostamento"),
+  errore: $("errore"), calcola: $("calcola"), stato: $("stato"), risultato: $("risultato"),
+  titolo: $("r-titolo"), luogo: $("r-luogo"), fuso: $("r-fuso"), sintesi: $("r-sintesi"),
+  avvisi: $("r-avvisi"), ruota: $("ruota"), sezioni: $("r-sezioni"), copia: $("copia"),
+  stampa: $("stampa"), esito: $("copia-esito"), avanzate: document.querySelector("details.avanzate"),
+};
+
+el.sorgente = $("sorgente");
+el.sorgente.href = SOURCE_URL;
+
+let selected = null;   // { id, label }
+let options = [];      // risultati correnti dell'autocompletamento
+let active = -1;
+let timer = null;
+let searchSeq = 0;
+
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
+
+function cityLabel(c) {
+  const parts = [c.nome];
+  if (c.provincia && c.provincia !== c.nome) parts.push(c.provincia);
+  if (c.regione) parts.push(c.regione);
+  let s = parts.join(", ");
+  if (c.nazione) s += " (" + c.nazione + ")";
+  return s;
+}
+
+function showError(msg) {
+  el.errore.textContent = msg || "";
+  el.errore.hidden = !msg;
+}
+
+// ---------- Autocompletamento ----------
+
+function closeList() {
+  el.elenco.hidden = true;
+  el.citta.setAttribute("aria-expanded", "false");
+  el.citta.removeAttribute("aria-activedescendant");
+  active = -1;
+}
+
+function setActive(i) {
+  const items = el.elenco.querySelectorAll("li[role=option]");
+  items.forEach((li, k) => li.setAttribute("aria-selected", k === i ? "true" : "false"));
+  active = i;
+  if (i >= 0 && items[i]) {
+    el.citta.setAttribute("aria-activedescendant", items[i].id);
+    items[i].scrollIntoView({ block: "nearest" });
+  } else {
+    el.citta.removeAttribute("aria-activedescendant");
+  }
+}
+
+function renderList(list, message) {
+  el.elenco.replaceChildren();
+  options = list;
+  if (!list.length) {
+    const li = document.createElement("li");
+    li.className = "vuoto";
+    li.textContent = message;
+    el.elenco.appendChild(li);
+    el.cittaStato.textContent = message;
+  } else {
+    list.forEach((c, i) => {
+      const li = document.createElement("li");
+      li.id = "opt-" + i;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.textContent = cityLabel(c);
+      li.addEventListener("mousedown", (e) => { e.preventDefault(); choose(i); });
+      el.elenco.appendChild(li);
+    });
+    el.cittaStato.textContent = list.length + (list.length === 1 ? " luogo trovato" : " luoghi trovati");
+  }
+  el.elenco.hidden = false;
+  el.citta.setAttribute("aria-expanded", "true");
+  active = -1;
+}
+
+function choose(i) {
+  const c = options[i];
+  if (!c) return;
+  selected = { id: c.id, label: cityLabel(c) };
+  el.citta.value = selected.label;
+  closeList();
+}
+
+async function search(q) {
+  const seq = ++searchSeq;
+  try {
+    const r = await fetch("/api/citta?q=" + encodeURIComponent(q));
+    if (seq !== searchSeq) return;
+    if (!r.ok) throw new Error();
+    renderList(await r.json(), "Nessun luogo trovato");
+  } catch {
+    if (seq === searchSeq) renderList([], "Ricerca non disponibile, riprova");
+  }
+}
+
+el.citta.addEventListener("input", () => {
+  selected = null;
+  clearTimeout(timer);
+  const q = el.citta.value.trim();
+  if (q.length < 2) { searchSeq++; closeList(); return; }
+  timer = setTimeout(() => search(q), 250);
+});
+
+el.citta.addEventListener("keydown", (e) => {
+  const open = !el.elenco.hidden && options.length > 0;
+  if (e.key === "ArrowDown" && open) { e.preventDefault(); setActive((active + 1) % options.length); }
+  else if (e.key === "ArrowUp" && open) { e.preventDefault(); setActive((active - 1 + options.length) % options.length); }
+  else if (e.key === "Enter" && open && active >= 0) { e.preventDefault(); choose(active); }
+  else if (e.key === "Escape" && !el.elenco.hidden) { e.preventDefault(); closeList(); }
+});
+el.citta.addEventListener("blur", closeList);
+
+el.oraIgnota.addEventListener("change", () => {
+  el.ora.disabled = el.oraIgnota.checked;
+  if (el.oraIgnota.checked) el.ora.value = "";
+});
+
+// ---------- Hash ----------
+
+function buildHash(body) {
+  const p = new URLSearchParams();
+  p.set("d", body.data);
+  p.set("o", body.ora || "x");
+  p.set("c", String(body.citta_id));
+  p.set("u", body.scostamento_utc == null ? "" : String(body.scostamento_utc));
+  if (body.nome) p.set("n", body.nome);
+  return "#" + p.toString();
+}
+
+function validDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + "T00:00:00Z");
+  return !isNaN(d) && d.toISOString().slice(0, 10) === s && d.getUTCFullYear() >= 1900 && d.getUTCFullYear() <= 2100;
+}
+const validTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+function validOffset(s) { const n = Number(s); return s.trim() !== "" && isFinite(n) && n >= -12 && n <= 14; }
+
+function loadFromHash() {
+  const raw = location.hash.replace(/^#/, "");
+  if (!raw) return;
+  const p = new URLSearchParams(raw);
+  const problems = [];
+  let ok = true;
+
+  const n = p.get("n");
+  if (n) el.nome.value = n.slice(0, 100);
+
+  const d = p.get("d");
+  if (d && validDate(d)) el.data.value = d; else { ok = false; problems.push("la data"); }
+
+  const o = p.get("o");
+  if (o === "x") { el.oraIgnota.checked = true; el.oraIgnota.dispatchEvent(new Event("change")); }
+  else if (o && validTime(o)) el.ora.value = o;
+  else { ok = false; problems.push("l'ora"); }
+
+  const u = p.get("u");
+  if (u) {
+    if (validOffset(u)) { el.scost.value = u; el.avanzate.open = true; }
+    else { ok = false; problems.push("lo scostamento da UTC"); }
+  }
+
+  const c = p.get("c");
+  if (c && /^\d+$/.test(c) && Number(c) >= 1 && Number.isSafeInteger(Number(c))) {
+    selected = { id: Number(c), label: "" };
+    el.citta.value = "Luogo del link (cerca per cambiarlo)";
+  } else { ok = false; problems.push("il luogo"); }
+
+  if (ok) {
+    calculate();
+  } else {
+    showError("Il link non è completo o contiene dati non validi: controlla " + problems.join(", ") + " e calcola di nuovo.");
+  }
+}
+
+// ---------- Calcolo e rendering ----------
+
+function readForm() {
+  const data = el.data.value;
+  if (!validDate(data)) return { error: "Inserisci una data di nascita valida, tra il 1900 e il 2100." };
+  let ora = null;
+  if (!el.oraIgnota.checked) {
+    if (!validTime(el.ora.value)) return { error: "Inserisci l'ora di nascita, oppure spunta «Non conosco l'ora»." };
+    ora = el.ora.value;
+  }
+  if (!selected) return { error: "Scegli il luogo di nascita dall'elenco dei suggerimenti." };
+  let off = null;
+  const u = el.scost.value.trim();
+  if (u !== "") {
+    if (!validOffset(u)) return { error: "Lo scostamento da UTC deve essere un numero tra -12 e 14." };
+    off = Number(u);
+  }
+  const nome = el.nome.value.trim();
+  return { body: { data, ora, citta_id: selected.id, scostamento_utc: off, nome: nome || null } };
+}
+
+async function calculate() {
+  showError("");
+  const f = readForm();
+  if (f.error) { showError(f.error); return; }
+  el.calcola.disabled = true;
+  el.stato.textContent = "Calcolo in corso…";
+  try {
+    const r = await fetch("/api/tema", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(f.body),
+    });
+    let payload = null;
+    try { payload = await r.json(); } catch { /* risposta non JSON */ }
+    if (!r.ok) {
+      if (r.status === 404) {
+        selected = null;
+        el.citta.value = "";
+        showError("Città non trovata: scegli di nuovo il luogo");
+        el.citta.focus();
+      } else {
+        showError((payload && payload.errore) || "Si è verificato un errore, riprova più tardi.");
+      }
+      el.stato.textContent = "";
+      return;
+    }
+    selected = { id: f.body.citta_id, label: cityLabel(payload.luogo) };
+    el.citta.value = selected.label;
+    history.replaceState(null, "", buildHash(f.body));
+    render(payload);
+    el.stato.textContent = "Tema calcolato.";
+  } catch {
+    showError("Impossibile contattare il server: controlla la connessione e riprova.");
+    el.stato.textContent = "";
+  } finally {
+    el.calcola.disabled = false;
+  }
+}
+
+function fmtDate(iso) { const [y, m, d] = iso.split("-"); return d + "/" + m + "/" + y; }
+
+function fmtOffset(h) {
+  const sign = h < 0 ? "-" : "+";
+  const a = Math.abs(h);
+  const hh = Math.floor(a);
+  const mm = Math.round((a - hh) * 60);
+  return "UTC" + sign + hh + (mm ? ":" + String(mm).padStart(2, "0") : "");
+}
+
+function text(tag, str, cls) {
+  const n = document.createElement(tag);
+  n.textContent = str;
+  if (cls) n.className = cls;
+  return n;
+}
+
+function render(data) {
+  el.titolo.textContent = data.nome ? "Tema di " + data.nome : "Il tuo tema karmico";
+  const place = cityLabel(data.luogo);
+  el.luogo.textContent = place + " · " + fmtDate(el.data.value) + " · " + (el.oraIgnota.checked ? "ora sconosciuta" : "ore " + el.ora.value);
+  el.fuso.textContent = "Fuso usato: " + fmtOffset(data.fuso.offset) +
+    (data.fuso.manuale ? " (impostato a mano)" : data.fuso.ora_legale ? " (ora legale)" : "");
+
+  el.sintesi.replaceChildren();
+  [["Sole", data.sintesi.sole], ["Luna", data.sintesi.luna], ["Ascendente", data.sintesi.ascendente]].forEach(([k, v]) => {
+    const box = document.createElement("div");
+    box.append(text("dt", k), text("dd", v ? cap(v) : "non calcolabile senza ora"));
+    el.sintesi.appendChild(box);
+  });
+
+  el.avvisi.replaceChildren();
+  data.avvisi.forEach((a) => el.avvisi.appendChild(text("li", a.messaggio)));
+
+  el.ruota.replaceChildren();
+  if (typeof window.renderWheel === "function") window.renderWheel(el.ruota, data.ruota);
+
+  el.sezioni.replaceChildren();
+  data.sezioni.forEach((s) => {
+    const sec = document.createElement("section");
+    sec.appendChild(text("h2", s.titolo));
+    if (s.posizione) sec.appendChild(text("p", s.posizione, "posizione"));
+    s.paragrafi.forEach((p) => sec.appendChild(text("p", p)));
+    el.sezioni.appendChild(sec);
+  });
+
+  el.risultato.hidden = false;
+  el.titolo.focus();
+  el.risultato.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- Eventi ----------
+
+el.form.addEventListener("submit", (e) => { e.preventDefault(); closeList(); calculate(); });
+
+el.copia.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    el.esito.textContent = "Link copiato";
+  } catch {
+    el.esito.textContent = "Copia non riuscita: copia l'indirizzo dalla barra del browser";
+  }
+  setTimeout(() => { el.esito.textContent = ""; }, 4000);
+});
+
+el.stampa.addEventListener("click", () => window.print());
+
+loadFromHash();
