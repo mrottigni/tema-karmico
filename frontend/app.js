@@ -377,8 +377,12 @@ window.addEventListener("hashchange", () => {
 
 loadFromHash();
 
-// Il link «Vai al modulo» non deve toccare l'hash con i dati condivisi.
-document.querySelector(".salta").addEventListener("click", (e) => {
-  e.preventDefault();
-  el.nome.focus();
-});
+// I link «Vai al modulo» e «Calcola il tuo tema» non devono toccare l'hash con i dati condivisi.
+for (const link of document.querySelectorAll(".salta, .invito a")) {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("t-modulo").scrollIntoView({ behavior: calmo ? "auto" : "smooth", block: "start" });
+    el.nome.focus({ preventScroll: true });
+  });
+}

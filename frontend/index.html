@@ -9,9 +9,39 @@
 </head>
 <body>
 <a class="salta" href="#modulo">Vai al modulo</a>
-<header class="testata">
-  <h1>Tema karmico</h1>
-  <p class="sottotitolo">Una lettura simbolica del tuo cielo di nascita</p>
+<header class="testata copertina">
+  <p class="marchio"><a href="./">Tema karmico</a></p>
+  <h1>Da dove vieni, verso dove vai?</h1>
+  <p class="sottotitolo">Una lettura simbolica del tuo cielo di nascita: nodi lunari, Saturno, Chirone e la dodicesima casa.</p>
+  <p class="invito"><a class="bottone" href="#t-modulo">Calcola il tuo tema</a></p>
+  <svg class="pianeta" viewBox="0 0 800 360" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <radialGradient id="pianeta-luce" cx="38%" cy="22%" r="75%">
+        <stop offset="0" stop-color="#fff6ea"/>
+        <stop offset=".28" stop-color="#ffd3a6"/>
+        <stop offset=".62" stop-color="#ff9e6e"/>
+        <stop offset="1" stop-color="#e9674a"/>
+      </radialGradient>
+      <radialGradient id="pianeta-alone">
+        <stop offset=".84" stop-color="#ffb98a" stop-opacity=".5"/>
+        <stop offset=".94" stop-color="#ffb98a" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="pianeta-grana" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="rumore"/>
+        <feColorMatrix in="rumore" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.22"/>
+        <feComposite in2="SourceGraphic" operator="in"/>
+      </filter>
+      <clipPath id="pianeta-forma"><circle cx="400" cy="440" r="330"/></clipPath>
+    </defs>
+    <circle cx="400" cy="440" r="390" fill="url(#pianeta-alone)"/>
+    <ellipse cx="400" cy="300" rx="350" ry="62" fill="none" stroke="#babfff" stroke-width="1.2" opacity=".7"/>
+    <circle cx="400" cy="440" r="330" fill="url(#pianeta-luce)"/>
+    <rect x="0" y="0" width="800" height="360" clip-path="url(#pianeta-forma)" filter="url(#pianeta-grana)" fill="#fff" opacity=".5"/>
+    <g fill="#e9674a" opacity=".55">
+      <circle cx="120" cy="90" r="1.6"/><circle cx="690" cy="60" r="1.3"/><circle cx="610" cy="150" r="1"/>
+      <circle cx="210" cy="190" r="1.1"/><circle cx="740" cy="230" r="1.5"/><circle cx="60" cy="250" r="1"/>
+    </g>
+  </svg>
 </header>
 
 <main>

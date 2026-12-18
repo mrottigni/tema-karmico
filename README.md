@@ -129,6 +129,8 @@ comprese le tue modifiche. Imposta `SOURCE_URL` all'inizio di `frontend/app.js` 
 il link "codice sorgente" del sito punta lì. Swiss Ephemeris è usata con licenza AGPL (i file `.se1` delle
 effemeridi seguono la stessa licenza della libreria: AGPL / Swiss Ephemeris Licence di Astrodienst); i dati delle città sono di
 GeoNames (CC BY 4.0) e l'attribuzione deve restare visibile nel sito.
+I caratteri Instrument Serif e Instrument Sans (in `frontend/fonts/`, con le loro licenze) sono sotto SIL Open
+Font License 1.1 e vengono serviti dal sito stesso, senza risorse esterne.
 
 ## Prima di pubblicare
 

@@ -1,71 +1,124 @@
-:root{--sfondo:#faf7f2;--testo:#2b2350;--tenue:#5a5278;--oro:#8a6d1f;--oro-chiaro:#e8dcb8;--bordo:#cfc8e0;--carta:#fff;--errore:#9b1c1c}
+/* Tema karmico: "osservatorio al tramonto". Pagina bianca, velatura pesca, titoli con grazie,
+   un pianeta come copertina. Caratteri inclusi nel sito (licenza OFL, vedi fonts/). */
+@font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-var.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* I nomi delle variabili sono usati anche da wheel.js: --oro e' l'accento (albicocca bruciata). */
+:root{
+  --sfondo:#fff;--carta:#fff;--testo:#25242b;--tenue:#5d5c66;
+  --oro:#b14d24;--oro-chiaro:#ffe2c7;--pesca:#fff1e4;--lavanda:#eef0ff;--rosa:#ffecef;
+  --bordo:#e4e1e8;--bordo-forte:#8a8696;--errore:#a4262c;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --raggio:14px
+}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--sfondo);color:var(--testo);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main,.testata,.piede{max-width:42rem;margin:0 auto;padding:0 1rem}
-h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.25;font-weight:600}
-h1{font-size:2.1rem;margin:2rem 0 .25rem}
-h2{font-size:1.4rem;margin:2rem 0 .75rem}
-.sottotitolo{margin:0 0 1rem;color:var(--tenue);font-family:Georgia,serif;font-style:italic}
-.testata{border-bottom:2px solid var(--oro-chiaro);padding-bottom:1rem;margin-bottom:1rem}
-a{color:var(--testo)}
+body{margin:0;background:var(--sfondo);color:var(--testo);font:1.0625rem/1.7 var(--sans)}
+main,.piede{max-width:40rem;margin:0 auto;padding:0 1.25rem}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.1;letter-spacing:-.01em}
+h2{font-size:2.1rem;margin:3.5rem 0 1rem}
+a{color:var(--testo);text-underline-offset:.18em;text-decoration-thickness:1px}
 a:hover{color:var(--oro)}
-:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+:focus-visible{outline:3px solid var(--oro);outline-offset:3px;border-radius:4px}
+/* Titoli che ricevono il fuoco dal codice (tabindex=-1): niente cornice, non sono comandi. */
+[tabindex="-1"]:focus{outline:none}
 .salta{position:absolute;left:-999px;top:0;background:var(--testo);color:#fff;padding:.5rem 1rem;z-index:10}
 .salta:focus{left:0}
 .solo-lettori{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.nota{border-left:4px solid var(--oro);background:var(--carta);padding:.75rem 1rem;border-radius:0 6px 6px 0}
-.campo{margin-bottom:1.1rem}
-label{display:block;font-weight:600;margin-bottom:.25rem}
+
+/* --- Testata: orizzonte pesca e pianeta --- */
+.testata{position:relative;text-align:center;padding:1.5rem 1.25rem 2.5rem;
+  background:linear-gradient(180deg,#ffd8b4 0%,#ffe9d6 38%,#fff6ee 70%,#fff 100%)}
+.marchio{margin:0 0 3.5rem;text-align:left;font-size:.8rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.marchio a{text-decoration:none}
+.testata h1{max-width:14ch;margin:0 auto;font-size:clamp(2.6rem,8vw,5.25rem)}
+.testata:not(.copertina) h1{max-width:none;font-size:clamp(2.2rem,6vw,3.5rem)}
+.sottotitolo{max-width:32rem;margin:1.25rem auto 0;color:var(--tenue);font-size:1.1rem}
+.invito{margin:2rem 0 0}
+.copertina{padding-bottom:0;overflow:hidden}
+.pianeta{display:block;width:100%;max-width:60rem;height:clamp(11rem,30vw,20rem);margin:2.5rem auto 0}
+
+/* --- Testi e note --- */
+.intro h2{margin-top:3rem}
+.intro p:first-of-type{font-size:1.2rem;line-height:1.6}
+.nota{background:var(--lavanda);padding:1rem 1.25rem;border-radius:var(--raggio)}
+
+/* --- Modulo --- */
+section[aria-labelledby=t-modulo] form{background:var(--pesca);border:1px solid var(--oro-chiaro);border-radius:calc(var(--raggio) + 8px);padding:1.5rem}
+.campo{margin-bottom:1.25rem}
+label{display:block;font-weight:600;font-size:.95rem;margin-bottom:.35rem}
 .facoltativo{font-weight:400;color:var(--tenue)}
-input[type=text],input[type=date],input[type=time],input[type=number]{width:100%;font:inherit;padding:.6rem .7rem;border:1px solid #8c84ad;border-radius:6px;background:var(--carta);color:var(--testo);min-height:2.75rem}
-.spunta{display:flex;align-items:center;gap:.5rem;margin-top:.5rem}
+input[type=text],input[type=date],input[type=time],input[type=number]{width:100%;font:inherit;padding:.65rem .85rem;border:1px solid var(--bordo-forte);border-radius:10px;background:var(--carta);color:var(--testo);min-height:2.9rem}
+input:focus-visible{outline-offset:1px}
+.spunta{display:flex;align-items:center;gap:.5rem;margin-top:.6rem}
 .spunta input{width:1.25rem;height:1.25rem;accent-color:var(--testo)}
 .spunta label{margin:0;font-weight:400}
-.aiuto{font-size:.875rem;color:var(--tenue);margin:.3rem 0 0}
+.aiuto{font-size:.875rem;color:var(--tenue);margin:.35rem 0 0}
 .combo{position:relative}
-#citta-elenco{position:absolute;left:0;right:0;top:100%;z-index:5;margin:2px 0 0;padding:0;list-style:none;background:var(--carta);border:1px solid #8c84ad;border-radius:6px;max-height:16rem;overflow-y:auto;box-shadow:0 4px 12px rgba(43,35,80,.15)}
-#citta-elenco li{padding:.6rem .75rem;cursor:pointer}
+#citta-elenco{position:absolute;left:0;right:0;top:100%;z-index:5;margin:4px 0 0;padding:.25rem;list-style:none;background:var(--carta);border:1px solid var(--bordo-forte);border-radius:12px;max-height:16rem;overflow-y:auto;box-shadow:0 12px 32px rgba(37,36,43,.12)}
+#citta-elenco li{padding:.6rem .75rem;cursor:pointer;border-radius:8px}
 #citta-elenco li[aria-selected=true],#citta-elenco li:hover{background:var(--testo);color:#fff}
 #citta-elenco li.vuoto{cursor:default;color:var(--tenue)}
 #citta-elenco li.vuoto:hover{background:none;color:var(--tenue)}
-details.avanzate{margin-bottom:1.1rem}
+details.avanzate{margin-bottom:1.25rem}
 details summary{cursor:pointer;font-weight:600;padding:.4rem 0}
-.errore{color:var(--errore);background:#fdeeee;border:1px solid var(--errore);padding:.6rem .8rem;border-radius:6px}
-button{font:inherit;cursor:pointer;border-radius:6px;padding:.6rem 1rem;min-height:2.75rem;border:1px solid var(--testo);background:var(--carta);color:var(--testo)}
-button:hover{background:var(--oro-chiaro)}
-button.primario{background:var(--testo);color:#fff;font-weight:600}
-button.primario:hover{background:#3d3373}
+.errore{color:var(--errore);background:#fff0f0;border:1px solid var(--errore);padding:.65rem .85rem;border-radius:10px}
+
+/* --- Pulsanti: pillole --- */
+button,.bottone{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padding:.6rem 1.35rem;min-height:2.9rem;border:1px solid var(--testo);background:var(--carta);color:var(--testo);text-decoration:none}
+button:hover,.bottone:hover{background:var(--oro-chiaro);color:var(--testo)}
+button.primario,.bottone{background:var(--testo);color:#fff}
+button.primario:hover,.bottone:hover{background:#45434f;color:#fff}
+button.primario{width:100%}
 button:disabled{opacity:.6;cursor:wait}
-.risultato{margin-top:2rem;padding-top:1rem;border-top:2px solid var(--oro-chiaro)}
-.risultato h2{margin-top:.5rem;font-size:1.7rem}
-.luogo{margin:0;font-weight:600}
-.fuso{margin:.1rem 0 1rem;color:var(--tenue);font-size:.95rem}
-.azioni{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:1rem}
+
+/* --- Risultato --- */
+.risultato{margin-top:3.5rem;padding-top:2.5rem;border-top:1px solid var(--bordo)}
+.risultato > h2{margin:0;font-size:clamp(2.2rem,6vw,3.2rem)}
+.luogo{margin:.75rem 0 0;font-weight:600}
+.fuso{margin:.1rem 0 1.25rem;color:var(--tenue);font-size:.95rem}
+.azioni{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:1.5rem}
 .esito{font-size:.9rem;color:var(--tenue)}
-.sintesi{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem;margin:0 0 1rem}
-.sintesi div{background:var(--carta);border:1px solid var(--oro-chiaro);border-radius:6px;padding:.5rem .75rem}
-.sintesi dt{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--oro)}
-.sintesi dd{margin:0;font-family:Georgia,serif;font-size:1.1rem}
-.avvisi{list-style:none;padding:0;margin:0 0 1rem}
-.avvisi li{border-left:4px solid var(--oro);background:#fbf3d9;padding:.5rem .75rem;margin-bottom:.4rem;border-radius:0 6px 6px 0;font-size:.95rem}
-#ruota{display:block;width:100%;max-width:36rem;height:auto;margin:1rem auto}
+.sintesi{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;margin:0 0 1.25rem}
+.sintesi div{border-radius:var(--raggio);padding:.85rem 1rem;background:var(--pesca)}
+.sintesi div:nth-child(2){background:var(--lavanda)}
+.sintesi div:nth-child(3){background:var(--rosa)}
+.sintesi dt{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--tenue)}
+.sintesi dd{margin:.15rem 0 0;font-family:var(--serif);font-size:1.6rem;line-height:1.15}
+.avvisi{list-style:none;padding:0;margin:0 0 1.25rem}
+.avvisi li{background:var(--pesca);border:1px solid var(--oro-chiaro);padding:.65rem .9rem;margin-bottom:.5rem;border-radius:10px;font-size:.95rem}
+#ruota{display:block;width:100%;max-width:36rem;height:auto;margin:2rem auto;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#fff 52%,#fff1e4 70%,rgba(255,241,228,0) 71%)}
 #ruota:empty{display:none}
-.risultato section{margin-top:1.75rem}
-.risultato section h2{font-size:1.3rem;margin:0 0 .15rem}
-.posizione{margin:0 0 .6rem;color:var(--oro);font-size:.9rem;font-weight:600}
-.piede{margin-top:3rem;padding-top:1rem;padding-bottom:2rem;border-top:2px solid var(--oro-chiaro);font-size:.875rem;color:var(--tenue)}
+.risultato section{margin-top:2.75rem;padding-top:2rem;border-top:1px solid var(--bordo)}
+.risultato section h2{font-size:1.9rem;margin:0 0 .35rem}
+.posizione{margin:0 0 .9rem;color:var(--oro);font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+
+/* --- Piede --- */
+.piede{margin-top:5rem;padding-top:1.5rem;padding-bottom:3rem;border-top:1px solid var(--bordo);font-size:.85rem;color:var(--tenue)}
 .piede p{margin:.25rem 0}
 .piede a{color:var(--testo)}
-@media (max-width:400px){h1{font-size:1.7rem}.risultato h2{font-size:1.45rem}}
+
+@media (max-width:480px){
+  .marchio{margin-bottom:2.5rem}
+  h2{font-size:1.8rem}
+  section[aria-labelledby=t-modulo] form{padding:1.1rem}
+  .risultato section h2{font-size:1.65rem}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
 @media print{
-  body{background:#fff}
-  .salta,.testata p,#modulo,.intro,.azioni,#t-modulo,#errore,button,form{display:none!important}
+  body{background:#fff;font-size:11pt}
+  .salta,.testata,#modulo,.intro,.azioni,#t-modulo,#errore,button,form,.pianeta{display:none!important}
   section[aria-labelledby=t-modulo]{display:none}
-  .risultato{border:0;margin:0}
-  .piede{border:0}
+  .risultato{border:0;margin:0;padding:0}
+  .risultato section{border-top:1px solid #ccc}
+  .sintesi div{background:none!important;border:1px solid #ccc}
+  #ruota{max-width:16cm;max-height:16cm;background:none}
+  .piede{border:0;margin-top:2rem}
   .risultato section,.risultato h2{break-inside:avoid}
   .risultato h2,.risultato section h2{break-after:avoid}
-  #ruota{max-width:16cm;max-height:16cm}
   a{color:inherit;text-decoration:none}
 }
