@@ -1,0 +1,47 @@
+# Tema karmico dietro l'https di un Traefik gia' presente sulla VPS (in rete host).
+#
+# I valori vengono dal file .env accanto a questo (vedi .env.esempio). Il contenitore non
+# pubblica porte sulla macchina: ci si arriva solo da Traefik. Ha una rete sua, separata da
+# quelle degli altri servizi.
+services:
+  tema-karmico:
+    image: tema-karmico:${TEMA_VERSIONE:?manca la versione dell'immagine}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 100
+    # Messaggi tecnici (avvio, errori; mai dati di nascita ne' IP): al massimo 3 file da 1 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"
+    networks:
+      - tema
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=tema-karmico
+      - traefik.http.routers.karmico.rule=Host(`${TEMA_HOST:?manca il nome dell'indirizzo}`)
+      - traefik.http.routers.karmico.entrypoints=${TRAEFIK_INGRESSO_HTTPS:?manca il punto d'ingresso https}
+      - traefik.http.routers.karmico.tls=true
+      - traefik.http.routers.karmico.tls.certresolver=${TRAEFIK_RISOLUTORE:?manca il risolutore dei certificati}
+      - traefik.http.services.karmico.loadbalancer.server.port=8000
+      - traefik.http.routers.karmico.middlewares=karmico-hsts,karmico-limite,karmico-corpo
+      # Il browser deve usare sempre https per questo indirizzo.
+      - traefik.http.middlewares.karmico-hsts.headers.stsSeconds=31536000
+      # Seconda linea di difesa (l'app ha il proprio limite, 30 calcoli al minuto per IP): larga.
+      - traefik.http.middlewares.karmico-limite.ratelimit.average=60
+      - traefik.http.middlewares.karmico-limite.ratelimit.period=1m
+      - traefik.http.middlewares.karmico-limite.ratelimit.burst=20
+      # Le richieste sono di poche decine di byte.
+      - traefik.http.middlewares.karmico-corpo.buffering.maxRequestBodyBytes=8192
+
+networks:
+  tema:
+    name: tema-karmico

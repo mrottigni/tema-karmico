@@ -152,3 +152,43 @@ def test_richieste_parallele(client):
         cs = list(ex.map(citta, range(20)))
     assert all(r.status_code == 200 and r.json() == seq_t for r in ts)
     assert all(r.status_code == 200 and r.json() == seq_c for r in cs)
+
+
+def test_intestazioni_sicurezza(client):
+    for r in (client.get("/api/citta?q=rom"), post(client, data="ieri")):
+        assert "script-src 'self'" in r.headers["content-security-policy"]
+        assert r.headers["x-content-type-options"] == "nosniff"
+        assert r.headers["referrer-policy"] == "no-referrer"
+
+
+def test_corpo_troppo_grande(client):
+    r = client.post("/api/tema", content=b"x" * 9000, headers={"content-type": "application/json"})
+    assert r.status_code == 413 and r.json() == {"errore": "Richiesta troppo grande"}
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_pagine_servite_solo_con_tk_frontend(ephe, places_db, fake_testi, monkeypatch):
+    monkeypatch.delenv("TK_DEV", raising=False)
+    monkeypatch.delenv("TK_FRONTEND", raising=False)
+    assert TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db)).get("/").status_code == 404
+    monkeypatch.setenv("TK_FRONTEND", "1")
+    r = TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db)).get("/")
+    assert r.status_code == 200 and "<html" in r.text.lower()
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+
+
+def test_rate_limit_dimentica_gli_ip():
+    rl = RateLimiter(30)
+    rl.allow("1.2.3.4", 0.0)
+    rl.pulisci(30.0)
+    assert rl.ip_in_memoria() == 1
+    rl.pulisci(61.0)
+    assert rl.ip_in_memoria() == 0
+    rl.allow("5.6.7.8", 100.0)
+    rl.allow("9.9.9.9", 200.0)  # passato piu' di un minuto: la richiesta stessa fa pulizia
+    assert rl.ip_in_memoria() == 1
+
+
+def test_avvio_e_arresto_con_pulizia(ephe, places_db, fake_testi):
+    with TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db)) as c:
+        assert c.get("/api/citta?q=rom").status_code == 200

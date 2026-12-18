@@ -1,5 +1,7 @@
 """API del tema natale karmico. I dati di nascita non vengono mai registrati nei log."""
+import asyncio
 import os
+from contextlib import asynccontextmanager
 import threading
 import time as _time
 from datetime import date, time
@@ -20,6 +22,18 @@ from app.readings import Readings
 from app.timeconv import local_to_utc
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# Le richieste all'API sono piccole (poche decine di byte): oltre questo limite si rifiutano.
+MAX_CORPO = 8192
+
+# Intestazioni di sicurezza su ogni risposta. La CSP vieta script e stili inline e risorse
+# esterne: il frontend è scritto di conseguenza. HSTS lo aggiunge Traefik (solo in https).
+INTESTAZIONI_SICUREZZA = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "geolocation=(), camera=(), microphone=()",
+}
 
 AVVISI_IT = {
     "ora_sconosciuta": "Senza l'ora di nascita il tema è calcolato per mezzogiorno: Ascendente, case e XII casa non sono disponibili, e la posizione della Luna (che si sposta di circa 13° al giorno) potrebbe essere in un segno diverso. Anche i Nodi possono variare di qualche frazione di grado.",
@@ -85,18 +99,44 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
     readings = Readings(Path(testi_dir))
     limiter = RateLimiter(30)
 
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Gli IP del limitatore si cancellano ogni minuto anche se non arrivano richieste.
+        async def pulizia():
+            while True:
+                await asyncio.sleep(60)
+                limiter.pulisci(_time.monotonic())
+        compito = asyncio.create_task(pulizia())
+        try:
+            yield
+        finally:
+            compito.cancel()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.places = places
 
     @app.middleware("http")
     async def rate_limit(request: Request, call_next):
         if request.url.path.startswith("/api/"):
-            # X-Real-IP è affidabile solo perché uvicorn ascolta su 127.0.0.1 dietro
-            # Nginx, che lo imposta da $remote_addr.
+            # X-Real-IP è affidabile solo perché il contenitore non pubblica porte: si arriva
+            # solo da Traefik, che scarta l'X-Real-IP del client e lo riscrive con il suo IP.
             key = request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
             if not limiter.allow(key, _time.monotonic()):
                 return _err(429, "Troppe richieste, riprova tra un minuto")
+            if request.method == "POST":
+                lunghezza = request.headers.get("content-length")
+                if lunghezza is None or not lunghezza.isdigit():
+                    return _err(411, "Lunghezza della richiesta mancante")
+                if int(lunghezza) > MAX_CORPO:
+                    return _err(413, "Richiesta troppo grande")
         return await call_next(request)
+
+    @app.middleware("http")
+    async def intestazioni(request: Request, call_next):
+        risposta = await call_next(request)
+        for nome, valore in INTESTAZIONI_SICUREZZA.items():
+            risposta.headers.setdefault(nome, valore)
+        return risposta
 
     @app.exception_handler(RequestValidationError)
     async def on_validation(request: Request, exc: RequestValidationError):
@@ -157,7 +197,8 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
         }
 
     frontend = ROOT / "frontend"
-    if os.environ.get("TK_DEV") == "1" and frontend.is_dir():
+    # TK_FRONTEND=1 nel contenitore di produzione, TK_DEV=1 in sviluppo: l'app consegna anche le pagine.
+    if "1" in (os.environ.get("TK_FRONTEND"), os.environ.get("TK_DEV")) and frontend.is_dir():
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
     return app
 

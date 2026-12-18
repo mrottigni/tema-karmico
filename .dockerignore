@@ -1,0 +1,10 @@
+# Nel contenitore entra solo quello che copia deploy/Dockerfile.
+*
+!LICENSE
+!requirements.txt
+!frontend/
+!backend/app/
+!backend/testi/
+!backend/data/cities.sqlite
+!backend/data/ephe/
+**/__pycache__

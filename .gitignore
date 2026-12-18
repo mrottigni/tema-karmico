@@ -3,3 +3,4 @@
 __pycache__/
 backend/data/*
 !backend/data/README.md
+dist/

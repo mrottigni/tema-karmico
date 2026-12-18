@@ -1,7 +1,7 @@
 "use strict";
 
 // Segnaposto: da sostituire con l'indirizzo reale del codice sorgente al deploy.
-const SOURCE_URL = "https://example.org/sorgente-da-impostare";
+const SOURCE_URL = "https://github.com/mrottigni/tema-karmico";
 
 const $ = (id) => document.getElementById(id);
 const el = {

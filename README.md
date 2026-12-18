@@ -49,61 +49,78 @@ bash dev/run.sh pytest backend/tests/test_testi.py
 (Sole, Luna, Nodo vero, Lilith media, Ascendente, MC; tolleranze 0,1° e 0,2° per l'Ascendente). Viene saltato se
 mancano database città ed effemeridi.
 
-## Deploy su VPS (Linux, Debian/Ubuntu)
+## Deploy sulla VPS (Docker dietro Traefik)
 
-Sostituisci `tema.example.org` con il tuo dominio.
+Il sito gira in un contenitore Docker dietro il Traefik già presente sulla VPS (condiviso con altri
+servizi), con una rete Docker sua. Traefik fa https (Let's Encrypt), HSTS, un limite largo di richieste
+(60 al minuto per IP) e rifiuta corpi oltre 8 KB; l'app aggiunge le altre intestazioni di sicurezza e il suo
+limite (30 richieste al minuto per IP, sull'IP che Traefik scrive in `X-Real-IP` scartando quello del client).
+Il contenitore non pubblica porte, non scrive su disco, non tiene registri degli accessi e non ha bisogno di
+internet: l'immagine contiene già città ed effemeridi, quindi si costruisce qui e si porta sulla VPS.
 
-1. Utente e codice:
-   ```bash
-   sudo useradd --system --home /srv/tema-karmico --shell /usr/sbin/nologin temakarmico
-   sudo git clone <URL-del-repository> /srv/tema-karmico
-   ```
-2. Ambiente Python 3.12+ (come root, prima del passo 3). Servono `python3-venv` e, se `pyswisseph` non ha una
-   wheel per la piattaforma, `build-essential python3-dev`:
-   ```bash
-   sudo apt install python3-venv build-essential python3-dev
-   cd /srv/tema-karmico && sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
-   ```
-3. Dati: esegui i tre comandi della sezione "Ricostruire i dati" con `.venv/bin/python` (come root, dopo il
-   passo 2), poi `sudo chown -R temakarmico: backend/data`. Il servizio legge soltanto, non scrive nulla.
-4. Servizio: `sudo cp deploy/tema-karmico.service /etc/systemd/system/ && sudo systemctl enable --now tema-karmico`.
-   Gira con **un solo worker** (il limite di richieste è in memoria) e ascolta solo su 127.0.0.1:8000.
-5. Nginx: `sudo apt install nginx certbot`, copia `deploy/nginx.conf` in `/etc/nginx/conf.d/tema-karmico.conf`,
-   imposta `server_name` e i percorsi. Prima del certificato commenta il blocco `server` su 443, poi:
-   ```bash
-   sudo install -d -m 0750 -o www-data -g adm /var/log/tema-karmico   # serve prima di nginx -t (vedi passo 6)
-   sudo mkdir -p /var/www/certbot && sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot certonly --webroot -w /var/www/certbot -d tema.example.org
-   ```
-   Riattiva il blocco 443 e ricarica Nginx. Verifica con `nginx -t`.
-6. Log del sito: Nginx li scrive in `/var/log/tema-karmico/` (non in `/var/log/nginx/`, dove la regola di rotazione
-   del pacchetto da 14 giorni li rivendicherebbe). La cartella è già stata creata al passo 5; installa la rotazione:
-   ```bash
-   sudo install -m 0644 deploy/logrotate.conf /etc/logrotate.d/tema-karmico   # giornaliero, 7 copie
-   sudo logrotate -d /etc/logrotate.conf   # prova a secco: nessun "error"
-   ```
-7. Log globali di Nginx: le richieste che non arrivano a questo sito (scansioni, accessi per IP) finirebbero nei log
-   predefiniti con IP completo. Aggiungi un server predefinito che le scarta:
-   ```nginx
-   server {
-       listen 80 default_server;
-       listen [::]:80 default_server;
-       listen 443 ssl default_server;
-       listen [::]:443 ssl default_server;
-       ssl_reject_handshake on;
-       access_log off;
-       return 444;
-   }
-   ```
-   e in `/etc/nginx/nginx.conf` imposta `access_log off;` e `error_log /var/log/nginx/error.log crit;`
-   Quei log globali ruotano con `/etc/logrotate.d/nginx`, che di serie conserva 14 copie: **imposta `rotate 7`** (un
-   aggiornamento del pacchetto può ripristinare il valore, ricontrollalo).
-8. Journald: l'output di uvicorn (avvio ed eventuali traceback, mai dati di nascita) finisce nel journal di systemd,
-   la cui conservazione predefinita è molto più lunga. In `/etc/systemd/journald.conf` imposta
-   `MaxRetentionSec=7day`, poi `sudo systemctl restart systemd-journald`.
+**Su questo computer** (Git Bash, dalla radice del repository; `V` è la data di oggi):
 
-La CSP in `nginx.conf` vieta script e stili inline: il frontend è scritto di conseguenza, non aggiungere `<style>`,
-`style="..."` o gestori `onclick=`.
+```bash
+V=20261218
+bash dev/run.sh pytest backend/tests -q                       # tutto verde
+docker build -f deploy/Dockerfile -t tema-karmico:$V .
+mkdir -p dist && docker save tema-karmico:$V | gzip > dist/tema-karmico-$V.tar.gz
+python -c "import hashlib,sys; p=sys.argv[1]; print(hashlib.sha256(open(p,'rb').read()).hexdigest()+'  '+p.split('/')[-1])" dist/tema-karmico-$V.tar.gz
+scp dist/tema-karmico-$V.tar.gz deploy/docker-compose.yml deploy/.env.esempio root@srv2158587.hstgr.cloud:/root/tema-karmico/
+```
+
+(Prima volta: sulla VPS `mkdir -p /root/tema-karmico`. L'impronta si calcola con Python perché `sha256sum` di
+Git Bash scrive ` *nome` e non coinciderebbe con quella calcolata su Linux.)
+
+**Sulla VPS** (terminale, come root):
+
+1. Controlla Traefik e l'indirizzo. Traefik deve girare in rete `host` (altrimenti non raggiunge la rete
+   `tema-karmico`), **non** deve avere il registro degli accessi attivo e il livello del suo log non deve essere
+   `DEBUG` (in entrambi i casi scriverebbe gli IP completi, contro l'informativa privacy):
+   ```bash
+   T=$(docker ps --format '{{.Names}} {{.Image}}' | awk 'tolower($2) ~ /traefik/ {print $1; exit}'); [ -n "$T" ] && echo "$T" || echo "Traefik non trovato: fermati"
+   docker inspect -f '{{.HostConfig.NetworkMode}}' "$T"                     # atteso: host
+   docker inspect -f '{{json .Args}} {{json .Config.Cmd}} {{json .Config.Env}}' "$T" | grep -ioE 'accesslog[^,"]*|log[._]level[^,"]*' || echo "niente accesslog ne' livello di log impostati"
+   docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "$T"            # file di configurazione montati
+   getent hosts karmico.srv2158587.hstgr.cloud                              # atteso: l'IP della VPS
+   ```
+   Se tra i file montati c'è una configurazione di Traefik (`traefik.yml`, `traefik.toml`), cerca lì `accessLog` e
+   `level`. Se la rete non è `host`, se il registro degli accessi è attivo o il livello è `DEBUG`, fermati: va deciso
+   prima di andare avanti. Annota anche i nomi del punto d'ingresso https e del risolutore dei certificati (servono
+   al passo 3) e se Traefik rimanda già da http a https per tutti i siti (`redirections` o `redirectscheme`).
+2. Controlla l'impronta (deve coincidere con quella stampata qui) e carica l'immagine:
+   ```bash
+   cd /root/tema-karmico && sha256sum tema-karmico-20261218.tar.gz
+   gunzip -c tema-karmico-20261218.tar.gz | docker load
+   ```
+3. Prima installazione:
+   ```bash
+   mkdir -p /docker/tema-karmico && cp docker-compose.yml /docker/tema-karmico/
+   cp .env.esempio /docker/tema-karmico/.env && nano /docker/tema-karmico/.env
+   ```
+   In `.env`: `TEMA_VERSIONE=20261218`, `TEMA_HOST=karmico.srv2158587.hstgr.cloud`, e i valori di
+   `TRAEFIK_INGRESSO_HTTPS` e `TRAEFIK_RISOLUTORE` presi dagli argomenti di Traefik annotati al passo 1
+   (`--entrypoints.<nome>.address=:443` e `--certificatesresolvers.<nome>...`; sulla VPS attuale: `websecure` e
+   `letsencrypt`).
+4. Avvio e verifica:
+   ```bash
+   cd /docker/tema-karmico && docker compose up -d && sleep 70 && docker compose ps   # atteso: (healthy)
+   curl -sI https://karmico.srv2158587.hstgr.cloud/ | grep -iE '^HTTP|strict-transport|content-security'
+   curl -sI http://karmico.srv2158587.hstgr.cloud/ | head -1       # atteso: un rimando (301/302/308) verso https
+   ```
+   Il primo certificato può richiedere un minuto. Poi apri il sito nel browser e fai un calcolo. Se l'indirizzo
+   `http://` risponde 404 invece di rimandare a https, Traefik non ha il rimando generale: va aggiunto (decisione da
+   prendere, perché toccherebbe la configurazione comune).
+
+**Aggiornamenti:** su questo computer gli stessi comandi con una nuova `V`; sulla VPS solo il passo 2 (con il
+nuovo nome del file), poi in `/docker/tema-karmico/.env` cambia `TEMA_VERSIONE` e
+`docker compose up -d`. Per tornare indietro basta rimettere la versione precedente (resta caricata finché non la
+togli con `docker image rm tema-karmico:<versione>`). I vecchi `.tar.gz` in `/root/tema-karmico` si possono
+cancellare dopo aver verificato la nuova versione. Il comando `docker compose` va dato solo nella cartella
+`/docker/tema-karmico`: non tocca gli altri progetti della VPS.
+
+La CSP (in `backend/app/main.py`) vieta script e stili inline: il frontend è scritto di conseguenza, non aggiungere
+`<style>`, `style="..."` o gestori `onclick=`.
 
 ## Licenza e codice sorgente (AGPL-3.0)
 
@@ -115,9 +132,9 @@ GeoNames (CC BY 4.0) e l'attribuzione deve restare visibile nel sito.
 
 ## Prima di pubblicare
 
-- [ ] `SOURCE_URL` in `frontend/app.js` impostato all'URL reale del repository
+- [x] `SOURCE_URL` in `frontend/app.js` impostato all'URL reale del repository
 - [ ] Contatto del titolare del trattamento compilato in `frontend/privacy.html`
-- [ ] `server_name` (e percorsi) in `deploy/nginx.conf` sostituiti
+- [ ] Traefik sulla VPS in rete `host` e senza registro degli accessi (passo 1)
 - [ ] Repository sorgente pubblicato (AGPL-3.0)
 - [ ] Attribuzione GeoNames (CC BY) presente nel sito
 - [ ] `pytest backend/tests -v` tutto verde; certificato HTTPS attivo
