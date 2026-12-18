@@ -134,7 +134,7 @@ GeoNames (CC BY 4.0) e l'attribuzione deve restare visibile nel sito.
 
 - [x] `SOURCE_URL` in `frontend/app.js` impostato all'URL reale del repository
 - [x] Contatto del titolare del trattamento compilato in `frontend/privacy.html`
-- [ ] Traefik sulla VPS in rete `host` e senza registro degli accessi (passo 1)
+- [x] Traefik sulla VPS in rete `host` e senza registro degli accessi (passo 1)
 - [x] Repository sorgente pubblicato (AGPL-3.0)
-- [ ] Attribuzione GeoNames (CC BY) presente nel sito
-- [ ] `pytest backend/tests -v` tutto verde; certificato HTTPS attivo
+- [x] Attribuzione GeoNames (CC BY) presente nel sito
+- [x] `pytest backend/tests -v` tutto verde; certificato HTTPS attivo
