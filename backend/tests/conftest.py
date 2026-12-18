@@ -55,3 +55,21 @@ def chart_no_time(ephe):
     from app.timeconv import local_to_utc
 
     return build_chart(local_to_utc(date(1980, 5, 1), None, "Europe/Rome"), 41.89, 12.48)
+
+
+def _words(n: int = 100) -> str:
+    return " ".join(["lorem"] * n)
+
+
+@pytest.fixture
+def fake_testi(tmp_path) -> Path:
+    import json
+
+    from app.readings import REQUIRED_FILES
+
+    for name, sections in REQUIRED_FILES.items():
+        data = {"titolo": f"Titolo {name}"}
+        for section, keys in sections.items():
+            data[section] = {k: _words() for k in keys}
+        (tmp_path / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+    return tmp_path
