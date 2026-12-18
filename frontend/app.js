@@ -51,6 +51,23 @@ function cityLabel(c) {
   return s;
 }
 
+// Confronto che ignora maiuscole, accenti, apostrofi tipografici e spazi in più.
+function fold(t) {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2019\u2018`\u00b4]/g, "'")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+// Posizione del luogo che corrisponde a quanto scritto: l'etichetta intera, oppure il solo nome
+// (il primo, perché l'elenco arriva ordinato per importanza), oppure l'unico risultato.
+function matchTyped(list, text) {
+  const t = fold(text);
+  if (!t || !list.length) return -1;
+  let i = list.findIndex((c) => fold(cityLabel(c)) === t);
+  if (i < 0) i = list.findIndex((c) => fold(c.nome) === t);
+  if (i < 0 && list.length === 1) i = 0;
+  return i;
+}
+
 function showError(msg) {
   el.errore.textContent = msg || "";
   el.errore.hidden = !msg;
@@ -94,6 +111,7 @@ function renderList(list, message) {
       li.setAttribute("aria-selected", "false");
       li.textContent = cityLabel(c);
       li.addEventListener("mousedown", (e) => { e.preventDefault(); choose(i); });
+      li.addEventListener("click", () => choose(i));  // tocchi su telefono, se il mousedown non arriva
       el.elenco.appendChild(li);
     });
     el.cittaStato.textContent = list.length + (list.length === 1 ? " luogo trovato" : " luoghi trovati");
@@ -138,10 +156,39 @@ el.citta.addEventListener("keydown", (e) => {
   const open = !el.elenco.hidden && options.length > 0;
   if (e.key === "ArrowDown" && open) { e.preventDefault(); setActive((active + 1) % options.length); }
   else if (e.key === "ArrowUp" && open) { e.preventDefault(); setActive((active - 1 + options.length) % options.length); }
-  else if (e.key === "Enter" && open && active >= 0) { e.preventDefault(); choose(active); }
+  else if (e.key === "Enter" && open) {
+    e.preventDefault();
+    const typed = matchTyped(options, el.citta.value);
+    choose(active >= 0 ? active : (typed >= 0 ? typed : 0));
+  }
   else if (e.key === "Escape" && !el.elenco.hidden) { e.preventDefault(); closeList(); }
 });
-el.citta.addEventListener("blur", closeList);
+el.citta.addEventListener("blur", () => {
+  if (!selected && !el.elenco.hidden) {
+    const i = matchTyped(options, el.citta.value);
+    if (i >= 0) { choose(i); return; }
+  }
+  closeList();
+});
+
+// Luogo scritto per intero senza sceglierlo dall'elenco: lo cerco e, se è chiaro quale sia, lo prendo.
+async function resolveTyped() {
+  const q = el.citta.value.trim();
+  if (selected || q.length < 2) return;
+  clearTimeout(timer);
+  const seq = ++searchSeq;
+  let list;
+  try {
+    const r = await fetch("/api/citta?q=" + encodeURIComponent(q));
+    if (!r.ok) return;
+    list = await r.json();
+  } catch { return; }
+  if (seq !== searchSeq || selected) return;
+  const i = matchTyped(list, q);
+  if (i >= 0) { options = list; choose(i); return; }
+  renderList(list, "Nessun luogo trovato");
+  el.citta.focus();
+}
 
 el.oraIgnota.addEventListener("change", () => {
   el.ora.disabled = el.oraIgnota.checked;
@@ -249,6 +296,7 @@ function readForm() {
 
 async function calculate() {
   showError("");
+  await resolveTyped();
   const f = readForm();
   if (f.error) { showError(f.error); return; }
   el.calcola.disabled = true;
