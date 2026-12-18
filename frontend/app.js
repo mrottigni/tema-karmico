@@ -21,6 +21,9 @@ let options = [];      // risultati correnti dell'autocompletamento
 let active = -1;
 let timer = null;
 let searchSeq = 0;
+let lastBody = null;   // parametri dell'ultimo calcolo riuscito
+const PLACEHOLDER = el.citta.placeholder;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
 
@@ -88,6 +91,8 @@ function renderList(list, message) {
 function choose(i) {
   const c = options[i];
   if (!c) return;
+  clearTimeout(timer);
+  searchSeq++;
   selected = { id: c.id, label: cityLabel(c) };
   el.citta.value = selected.label;
   closeList();
@@ -108,6 +113,7 @@ async function search(q) {
 el.citta.addEventListener("input", () => {
   selected = null;
   clearTimeout(timer);
+  searchSeq++;
   const q = el.citta.value.trim();
   if (q.length < 2) { searchSeq++; closeList(); return; }
   timer = setTimeout(() => search(q), 250);
@@ -147,10 +153,29 @@ function validDate(s) {
 const validTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 function validOffset(s) { const n = Number(s); return s.trim() !== "" && isFinite(n) && n >= -12 && n <= 14; }
 
+function hashParams() {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ""));
+  return p.has("d") || p.has("o") || p.has("c") ? p : null;
+}
+
+function resetState() {
+  clearTimeout(timer);
+  searchSeq++;
+  closeList();
+  selected = null;
+  lastBody = null;
+  el.form.reset();
+  el.ora.disabled = false;
+  el.citta.placeholder = PLACEHOLDER;
+  el.avanzate.open = false;
+  el.risultato.hidden = true;
+  el.stato.textContent = "";
+  showError("");
+}
+
 function loadFromHash() {
-  const raw = location.hash.replace(/^#/, "");
-  if (!raw) return;
-  const p = new URLSearchParams(raw);
+  const p = hashParams();
+  if (!p) return;
   const problems = [];
   let ok = true;
 
@@ -174,7 +199,8 @@ function loadFromHash() {
   const c = p.get("c");
   if (c && /^\d+$/.test(c) && Number(c) >= 1 && Number.isSafeInteger(Number(c))) {
     selected = { id: Number(c), label: "" };
-    el.citta.value = "Luogo del link (cerca per cambiarlo)";
+    el.citta.value = "";
+    el.citta.placeholder = "Luogo indicato nel link: cerca per cambiarlo";
   } else { ok = false; problems.push("il luogo"); }
 
   if (ok) {
@@ -211,35 +237,45 @@ async function calculate() {
   if (f.error) { showError(f.error); return; }
   el.calcola.disabled = true;
   el.stato.textContent = "Calcolo in corso…";
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 15000);
   try {
     const r = await fetch("/api/tema", {
+      signal: ctrl.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(f.body),
     });
     let payload = null;
     try { payload = await r.json(); } catch { /* risposta non JSON */ }
-    if (!r.ok) {
-      if (r.status === 404) {
+    if (!r.ok || !(payload && payload.luogo)) {
+      el.risultato.hidden = true;
+      if (r.status === 404 && payload && payload.errore) {
         selected = null;
         el.citta.value = "";
         showError("Città non trovata: scegli di nuovo il luogo");
         el.citta.focus();
       } else {
-        showError((payload && payload.errore) || "Si è verificato un errore, riprova più tardi.");
+        showError((!r.ok && payload && payload.errore) || "Si è verificato un errore, riprova più tardi.");
       }
       el.stato.textContent = "";
       return;
     }
     selected = { id: f.body.citta_id, label: cityLabel(payload.luogo) };
     el.citta.value = selected.label;
+    lastBody = f.body;
+    el.citta.placeholder = PLACEHOLDER;
     history.replaceState(null, "", buildHash(f.body));
-    render(payload);
+    render(payload, f.body);
     el.stato.textContent = "Tema calcolato.";
-  } catch {
-    showError("Impossibile contattare il server: controlla la connessione e riprova.");
+  } catch (err) {
+    el.risultato.hidden = true;
+    showError(err && err.name === "AbortError"
+      ? "Il server non risponde: riprova tra poco."
+      : "Impossibile contattare il server: controlla la connessione e riprova.");
     el.stato.textContent = "";
   } finally {
+    clearTimeout(to);
     el.calcola.disabled = false;
   }
 }
@@ -261,10 +297,10 @@ function text(tag, str, cls) {
   return n;
 }
 
-function render(data) {
+function render(data, body) {
   el.titolo.textContent = data.nome ? "Tema di " + data.nome : "Il tuo tema karmico";
   const place = cityLabel(data.luogo);
-  el.luogo.textContent = place + " · " + fmtDate(el.data.value) + " · " + (el.oraIgnota.checked ? "ora sconosciuta" : "ore " + el.ora.value);
+  el.luogo.textContent = place + " · " + fmtDate(body.data) + " · " + (body.ora ? "ore " + body.ora : "ora sconosciuta");
   el.fuso.textContent = "Fuso usato: " + fmtOffset(data.fuso.offset) +
     (data.fuso.manuale ? " (impostato a mano)" : data.fuso.ora_legale ? " (ora legale)" : "");
 
@@ -292,7 +328,7 @@ function render(data) {
 
   el.risultato.hidden = false;
   el.titolo.focus();
-  el.risultato.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.risultato.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
 // ---------- Eventi ----------
@@ -301,7 +337,8 @@ el.form.addEventListener("submit", (e) => { e.preventDefault(); closeList(); cal
 
 el.copia.addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(location.href);
+    const url = lastBody ? location.origin + location.pathname + location.search + buildHash(lastBody) : location.href;
+    await navigator.clipboard.writeText(url);
     el.esito.textContent = "Link copiato";
   } catch {
     el.esito.textContent = "Copia non riuscita: copia l'indirizzo dalla barra del browser";
@@ -311,4 +348,16 @@ el.copia.addEventListener("click", async () => {
 
 el.stampa.addEventListener("click", () => window.print());
 
+window.addEventListener("hashchange", () => {
+  if (!hashParams()) return;
+  resetState();
+  loadFromHash();
+});
+
 loadFromHash();
+
+// Il link «Vai al modulo» non deve toccare l'hash con i dati condivisi.
+document.querySelector(".salta").addEventListener("click", (e) => {
+  e.preventDefault();
+  el.nome.focus();
+});

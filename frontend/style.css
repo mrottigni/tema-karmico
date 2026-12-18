@@ -64,5 +64,8 @@ button:disabled{opacity:.6;cursor:wait}
   section[aria-labelledby=t-modulo]{display:none}
   .risultato{border:0;margin:0}
   .piede{border:0}
+  .risultato section,.risultato h2{break-inside:avoid}
+  .risultato h2,.risultato section h2{break-after:avoid}
+  #ruota{max-width:16cm;max-height:16cm}
   a{color:inherit;text-decoration:none}
 }
