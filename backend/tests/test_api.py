@@ -1,0 +1,123 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import AVVISI_IT, create_app
+from app.ratelimit import RateLimiter
+
+
+@pytest.fixture
+def client(ephe, places_db, fake_testi):
+    app = create_app(ephe.parent, fake_testi, cities_db=places_db)
+    return TestClient(app)
+
+
+def post(client, **over):
+    body = {"data": "1970-07-15", "ora": "10:00", "citta_id": 3169070, "scostamento_utc": None, "nome": None}
+    body.update(over)
+    return client.post("/api/tema", json=body)
+
+
+def test_citta(client):
+    j = client.get("/api/citta?q=rom").json()
+    assert j[0]["nome"] == "Roma"
+    assert set(j[0]) == {"id", "nome", "regione", "provincia", "nazione", "lat", "lon", "fuso"}
+
+
+def test_citta_query_corta(client):
+    assert client.get("/api/citta?q=r").json() == []
+
+
+def test_tema_ok(client):
+    r = post(client)
+    j = r.json()
+    assert r.status_code == 200 and j["fuso"]["offset"] == 2.0 and len(j["ruota"]["cuspidi"]) == 12
+    assert j["sezioni"][0]["chiave"] == "nodo_nord"
+    assert j["luogo"]["nome"] == "Roma" and "provincia" in j["luogo"]
+    assert j["fuso"] == {"offset": 2.0, "ora_legale": True, "manuale": False}
+    assert j["ruota"]["punti"][0].keys() == {"chiave", "lon", "segno", "grado", "casa", "retro"}
+    assert set(j["sintesi"]) == {"sole", "luna", "ascendente"}
+
+
+def test_tema_senza_ora(client):
+    j = post(client, ora=None).json()
+    assert j["ruota"]["cuspidi"] is None and j["ruota"]["asc"] is None
+    assert any(a["codice"] == "ora_sconosciuta" for a in j["avvisi"])
+
+
+def test_tema_scostamento_manuale(client):
+    j = post(client, scostamento_utc=5.5).json()
+    assert j["fuso"]["manuale"] is True and j["fuso"]["offset"] == 5.5
+
+
+@pytest.mark.parametrize("data", ["1970-02-31", "1899-12-31", "2101-01-01", "ieri"])
+def test_tema_data_invalida(client, data):
+    r = post(client, data=data)
+    assert r.status_code == 422 and "errore" in r.json()
+
+
+@pytest.mark.parametrize("ora", ["25:00", "10:60", "mezzogiorno"])
+def test_tema_ora_invalida(client, ora):
+    r = post(client, ora=ora)
+    assert r.status_code == 422 and r.json()["errore"] == "Ora non valida"
+
+
+@pytest.mark.parametrize("off", [-12.5, 14.5, 99])
+def test_tema_scostamento_invalido(client, off):
+    r = post(client, scostamento_utc=off)
+    assert r.status_code == 422 and "errore" in r.json()
+
+
+def test_tema_corpo_malformato(client):
+    r = client.post("/api/tema", json={"data": "1970-07-15"})
+    assert r.status_code == 422 and isinstance(r.json()["errore"], str)
+
+
+def test_tema_citta_inesistente(client):
+    r = post(client, citta_id=1)
+    assert r.status_code == 404 and r.json() == {"errore": "Città non trovata"}
+
+
+def test_fuso_citta_non_valido(ephe, places_db, fake_testi, monkeypatch):
+    from app.places import City
+
+    app = create_app(ephe.parent, fake_testi, cities_db=places_db)
+    monkeypatch.setattr(
+        app.state.places, "get", lambda _id: City(1, "X", "", "", "XX", 0.0, 0.0, "Non/Esiste")
+    )
+    r = post(TestClient(app), citta_id=1)
+    assert r.status_code == 422 and r.json()["errore"] == "Fuso orario della città non valido"
+
+
+def test_avviso_tradotto(client):
+    j = post(client, data="1944-06-01", ora="09:00").json()
+    assert any(a["codice"] == "italia_1940_1946" and a["messaggio"] for a in j["avvisi"])
+
+
+def test_avvisi_it_completo():
+    codes = {"ora_sconosciuta", "ora_ambigua", "ora_inesistente", "italia_1940_1946", "fuso_manuale", "case_porfirio"}
+    assert codes <= set(AVVISI_IT) and all(AVVISI_IT[c] for c in codes)
+
+
+def test_rate_limit():
+    rl = RateLimiter(30)
+    assert all(rl.allow("1.2.3.4", 0) for _ in range(30)) and not rl.allow("1.2.3.4", 1) and rl.allow("1.2.3.4", 61)
+
+
+def test_rate_limit_per_chiave():
+    rl = RateLimiter(1)
+    assert rl.allow("a", 0) and not rl.allow("a", 1) and rl.allow("b", 1)
+
+
+def test_rate_limit_http(client):
+    h = {"X-Real-IP": "9.9.9.9"}
+    codes = [client.get("/api/citta?q=rom", headers=h).status_code for _ in range(31)]
+    assert codes[:30] == [200] * 30 and codes[30] == 429
+    r = client.get("/api/citta?q=rom", headers=h)
+    assert r.json() == {"errore": "Troppe richieste, riprova tra un minuto"}
+    assert client.get("/api/citta?q=rom", headers={"X-Real-IP": "8.8.8.8"}).status_code == 200
+
+
+def test_rate_limit_solo_api(client):
+    for _ in range(40):
+        client.get("/altro", headers={"X-Real-IP": "7.7.7.7"})
+    assert client.get("/api/citta?q=rom", headers={"X-Real-IP": "7.7.7.7"}).status_code == 200
