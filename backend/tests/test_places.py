@@ -90,3 +90,30 @@ def test_italian_name_excludes_colloquial_historic_and_other_languages(places):
 
 def test_italian_name_first_when_none_preferred(places):
     assert places.get(3173435).name == "Milano"
+
+
+def test_display_name_prefix_beats_foreign_alt_name_match(places):
+    # Voronezh (5M, RU) corrisponde solo con l'alias "Romanoff"
+    ids = [c.id for c in places.search("roma")]
+    assert ids[0] == 3169070
+    assert ids.index(6100002) < ids.index(6100001)
+    assert ids.index(3169071) < ids.index(6100001)
+    assert 6100001 in ids
+
+
+def test_alt_name_still_found_after_display_matches(places):
+    assert places.search("rome")[0].id == 3169070
+    assert places.search("mailand")[0].id == 3173435
+
+
+def test_exact_display_name_beats_larger_prefix_match(places):
+    ids = [c.id for c in places.search("rho")]
+    assert ids[0] == 6100003
+    assert ids.index(6100003) < ids.index(6100004)
+
+
+def test_same_tier_italy_first_then_population(places):
+    ids = [c.id for c in places.search("rhod")]
+    assert ids == [6100004, 6100005]
+    ids = [c.id for c in places.search("valencia")]
+    assert ids == [3625549, 2509954]  # stessa tier, nessuna IT: popolazione decrescente

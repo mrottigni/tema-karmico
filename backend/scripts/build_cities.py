@@ -17,7 +17,9 @@ SCHEMA = """
 CREATE TABLE cities(
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, region TEXT NOT NULL, province TEXT NOT NULL, country TEXT NOT NULL,
     lat REAL NOT NULL, lon REAL NOT NULL, tz TEXT NOT NULL, population INTEGER NOT NULL);
-CREATE TABLE names(city_id INTEGER NOT NULL, norm TEXT NOT NULL);
+-- is_display = 1: il nome normalizzato è quello mostrato; 0: solo nome alternativo
+CREATE TABLE names(city_id INTEGER NOT NULL, norm TEXT NOT NULL, is_display INTEGER NOT NULL,
+    prio INTEGER NOT NULL);  -- popolazione, +10^10 per l'Italia: ordina a parità di match
 """
 
 
@@ -74,10 +76,15 @@ def build(cities_txt: Path, admin1_txt: Path, out_db: Path, alt_it_txt: Path | N
                 "INSERT INTO cities VALUES (?,?,?,?,?,?,?,?,?)",
                 (gid, display, region, province, country, float(r[4]), float(r[5]), r[17], int(r[14] or 0)),
             )
-            norms = {normalize(n) for n in [display, name, ascii_name, *alts.split(",")] if n}
-            db.executemany("INSERT INTO names VALUES (?,?)", [(gid, n) for n in norms if n])
+            shown = normalize(display)
+            norms = {normalize(n) for n in [name, ascii_name, *alts.split(",")] if n} - {shown, ""}
+            prio = int(r[14] or 0) + (10**10 if country == "IT" else 0)
+            rows = [(gid, n, 0, prio) for n in norms]
+            if shown:
+                rows.append((gid, shown, 1, prio))
+            db.executemany("INSERT INTO names VALUES (?,?,?,?)", rows)
             count += 1
-    db.execute("CREATE INDEX names_norm ON names(norm)")
+    db.execute("CREATE INDEX names_norm ON names(is_display, norm, prio, city_id)")
     db.commit()
     db.close()
     return count

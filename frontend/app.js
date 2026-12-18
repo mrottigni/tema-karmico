@@ -27,9 +27,12 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
 
+const PROV_PREFIX = /^(provincia (di|del|della|dell')|citt\u00e0 metropolitana di|libero consorzio comunale di)\s*/i;
+
 function cityLabel(c) {
   const parts = [c.nome];
-  if (c.provincia && c.provincia !== c.nome) parts.push(c.provincia);
+  const bare = c.provincia ? c.provincia.replace(PROV_PREFIX, "") : "";
+  if (c.provincia && c.provincia !== c.nome && bare.toLowerCase() !== c.nome.toLowerCase()) parts.push(c.provincia);
   if (c.regione) parts.push(c.regione);
   let s = parts.join(", ");
   if (c.nazione) s += " (" + c.nazione + ")";

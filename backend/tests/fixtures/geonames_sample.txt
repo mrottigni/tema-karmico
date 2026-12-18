@@ -10,3 +10,8 @@
 3169071	Romano	Romano		45.5	9.8	P	PPL	IT		09				1000			Europe/Rome	2020-01-01
 6000003	Castelnuovo	Castelnuovo		45.7	9.6	P	PPL	IT		09	BG			3000			Europe/Rome	2020-01-01
 6000004	Castelnuovo	Castelnuovo		45.9	8.8	P	PPL	IT		09	VA			2000			Europe/Rome	2020-01-01
+6100001	Voronezh	Voronezh	Romanoff	51.6	39.2	P	PPL	RU		86				5000000			Europe/Moscow	2020-01-01
+6100002	Romano di Lombardia	Romano di Lombardia		45.52	9.76	P	PPL	IT		09				20000			Europe/Rome	2020-01-01
+6100003	Rho	Rho		45.53	9.04	P	PPL	IT		09				50000			Europe/Rome	2020-01-01
+6100004	Rhodena	Rhodena		44.0	11.0	P	PPL	IT		05				500000			Europe/Rome	2020-01-01
+6100005	Rhodes	Rhodes		36.4	28.2	P	PPL	GR		85				90000			Europe/Athens	2020-01-01

@@ -49,14 +49,31 @@ class Places:
         q = normalize(q)
         if len(q) < 2:
             return []
-        rows = self._db.execute(
-            "SELECT c.id, c.name, c.region, c.province, c.country, c.lat, c.lon, c.tz "
-            "FROM cities c WHERE c.id IN "
-            "(SELECT city_id FROM names WHERE norm >= ? AND norm < ?) "
-            "ORDER BY c.population DESC, c.id LIMIT ?",
-            (q, q + "\uffff", limit),
-        ).fetchall()
-        return [City(*r) for r in rows]
+        # Ricerca per prefisso con range scan sull'indice coprente names(is_display, norm, prio, city_id).
+        # Prima i nomi mostrati (esatti poi prefisso), poi, solo se manca spazio, i nomi alternativi.
+        # A parità: Italia prima, popolazione decrescente (entrambe codificate in names.prio).
+        hi = q + "\uffff"
+        ids = [r[0] for r in self._db.execute(
+            "SELECT city_id FROM names WHERE is_display = 1 AND norm >= ? AND norm < ? "
+            "ORDER BY (norm <> ?), prio DESC, city_id LIMIT ?",
+            (q, hi, q, limit),
+        )]
+        if len(ids) < limit:
+            have = set(ids)
+            for (cid,) in self._db.execute(
+                "SELECT city_id FROM names WHERE is_display = 0 AND norm >= ? AND norm < ? "
+                "GROUP BY city_id ORDER BY MAX(prio) DESC, city_id LIMIT ?",
+                (q, hi, limit),
+            ):
+                if cid not in have and len(ids) < limit:
+                    ids.append(cid)
+                    have.add(cid)
+        if not ids:
+            return []
+        marks = ",".join("?" * len(ids))
+        by_id = {r[0]: City(*r) for r in self._db.execute(
+            f"SELECT id, name, region, province, country, lat, lon, tz FROM cities WHERE id IN ({marks})", ids)}
+        return [by_id[i] for i in ids]
 
     def get(self, city_id: int) -> City | None:
         row = self._db.execute(
