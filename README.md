@@ -71,14 +71,14 @@ Sostituisci `tema.example.org` con il tuo dominio.
 5. Nginx: `sudo apt install nginx certbot`, copia `deploy/nginx.conf` in `/etc/nginx/conf.d/tema-karmico.conf`,
    imposta `server_name` e i percorsi. Prima del certificato commenta il blocco `server` su 443, poi:
    ```bash
+   sudo install -d -m 0750 -o www-data -g adm /var/log/tema-karmico   # serve prima di nginx -t (vedi passo 6)
    sudo mkdir -p /var/www/certbot && sudo nginx -t && sudo systemctl reload nginx
    sudo certbot certonly --webroot -w /var/www/certbot -d tema.example.org
    ```
    Riattiva il blocco 443 e ricarica Nginx. Verifica con `nginx -t`.
 6. Log del sito: Nginx li scrive in `/var/log/tema-karmico/` (non in `/var/log/nginx/`, dove la regola di rotazione
-   del pacchetto da 14 giorni li rivendicherebbe). Crea la cartella prima di ricaricare Nginx e installa la rotazione:
+   del pacchetto da 14 giorni li rivendicherebbe). La cartella è già stata creata al passo 5; installa la rotazione:
    ```bash
-   sudo install -d -m 0750 -o www-data -g adm /var/log/tema-karmico
    sudo install -m 0644 deploy/logrotate.conf /etc/logrotate.d/tema-karmico   # giornaliero, 7 copie
    sudo logrotate -d /etc/logrotate.conf   # prova a secco: nessun "error"
    ```
