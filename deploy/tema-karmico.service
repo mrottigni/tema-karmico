@@ -25,6 +25,7 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
+# Ridondante con ProtectSystem=strict (gia' sola lettura), tenuto come difesa esplicita.
 ReadOnlyPaths=/srv/tema-karmico
 
 [Install]

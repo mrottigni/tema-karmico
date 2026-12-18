@@ -58,12 +58,12 @@ Sostituisci `tema.example.org` con il tuo dominio.
    sudo useradd --system --home /srv/tema-karmico --shell /usr/sbin/nologin temakarmico
    sudo git clone <URL-del-repository> /srv/tema-karmico
    ```
-2. Ambiente Python 3.12+:
+2. Ambiente Python 3.12+ (come root, prima del passo 3):
    ```bash
    cd /srv/tema-karmico && sudo python3 -m venv .venv && sudo .venv/bin/pip install .
    ```
-3. Dati: esegui i tre comandi della sezione "Ricostruire i dati" con `.venv/bin/python`, poi
-   `sudo chown -R temakarmico: backend/data`.
+3. Dati: esegui i tre comandi della sezione "Ricostruire i dati" con `.venv/bin/python` (come root, dopo il
+   passo 2), poi `sudo chown -R temakarmico: backend/data`. Il servizio legge soltanto, non scrive nulla.
 4. Servizio: `sudo cp deploy/tema-karmico.service /etc/systemd/system/ && sudo systemctl enable --now tema-karmico`.
    Gira con **un solo worker** (il limite di richieste è in memoria) e ascolta solo su 127.0.0.1:8000.
 5. Nginx: `sudo apt install nginx certbot`, copia `deploy/nginx.conf` in `/etc/nginx/conf.d/tema-karmico.conf`,
@@ -73,7 +73,23 @@ Sostituisci `tema.example.org` con il tuo dominio.
    sudo certbot certonly --webroot -w /var/www/certbot -d tema.example.org
    ```
    Riattiva il blocco 443 e ricarica Nginx. Verifica con `nginx -t`.
-6. Log: `sudo cp deploy/logrotate.conf /etc/logrotate.d/tema-karmico` (giornaliero, 7 copie).
+6. Log: `sudo cp deploy/logrotate.conf /etc/logrotate.d/tema-karmico` (giornaliero, 7 copie; copre
+   `/var/log/nginx/tema-karmico.*.log`, quindi sia accessi anonimizzati sia errori).
+7. Log globali di Nginx: le richieste che non arrivano a questo sito (scansioni, accessi per IP) finirebbero nei log
+   predefiniti con IP completo. Aggiungi un server predefinito che le scarta:
+   ```nginx
+   server {
+       listen 80 default_server;
+       listen [::]:80 default_server;
+       listen 443 ssl default_server;
+       listen [::]:443 ssl default_server;
+       ssl_reject_handshake on;
+       access_log off;
+       return 444;
+   }
+   ```
+   e in `/etc/nginx/nginx.conf` imposta `access_log off;` e `error_log /var/log/nginx/error.log crit;`
+   (quel file ruota già a 7 giorni con `/etc/logrotate.d/nginx`: verifica che `rotate` sia al massimo 7).
 
 La CSP in `nginx.conf` vieta script e stili inline: il frontend è scritto di conseguenza, non aggiungere `<style>`,
 `style="..."` o gestori `onclick=`.
