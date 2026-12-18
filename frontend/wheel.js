@@ -7,7 +7,7 @@
   const CX = 300, CY = 300;
   const R_OUT = 285, R_SIGN = 238, R_NUM = 212, R_IN = 100;
   const POINT_RADII = [180, 152, 124];
-  const MIN_GAP = 6; // gradi
+  const MIN_GAP = 10; // gradi
   const FONT = '"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",system-ui,sans-serif';
 
   const SIGNS = [
@@ -48,9 +48,8 @@
 
   function fmtPos(lon) {
     const inSign = mod(lon) % 30;
-    let deg = Math.floor(inSign);
-    let min = Math.round((inSign - deg) * 60);
-    if (min === 60) { deg += 1; min = 0; }
+    const deg = Math.floor(inSign);
+    const min = Math.min(Math.floor((inSign - deg) * 60), 59); // troncamento, come il backend
     const sign = SIGNS[Math.floor(mod(lon) / 30) % 12][0];
     return sign + " " + deg + "\u00B0" + String(min).padStart(2, "0") + "'";
   }
@@ -88,7 +87,7 @@
       }, g);
       ln.style.stroke = ink;
       const mid = start + 15;
-      const t = label(SIGNS[i][1] + VS, px(mid, (R_OUT + R_SIGN) / 2), py(mid, (R_OUT + R_SIGN) / 2), 24, gold, g);
+      const t = label(SIGNS[i][1] + VS, px(mid, (R_OUT + R_SIGN) / 2), py(mid, (R_OUT + R_SIGN) / 2), 28, gold, g);
       node("title", {}, t).textContent = SIGNS[i][0];
     }
 
@@ -106,7 +105,7 @@
         const next = cusps[(i + 1) % 12];
         const span = mod(next - c) || 30;
         const mid = c + span / 2;
-        const num = label(String(i + 1), px(mid, R_NUM), py(mid, R_NUM), 13, soft, g);
+        const num = label(String(i + 1), px(mid, R_NUM), py(mid, R_NUM), 16, soft, g);
         node("title", {}, num).textContent = "Casa " + ROMAN[i];
       }
       // asse Ascendente - Discendente evidenziato con etichetta
@@ -134,14 +133,18 @@
         });
         if (!clash) level = l;
       }
-      if (level < 0) level = idx % POINT_RADII.length;
+      p.nudge = 0;
+      if (level < 0) {
+        level = idx % POINT_RADII.length;
+        p.nudge = 4 * (1 + Math.floor(idx / POINT_RADII.length)); // piccolo spostamento angolare
+      }
       placed[level].push(p);
       p.level = level;
     });
 
     pts.forEach((p) => {
       const r = POINT_RADII[p.level];
-      const x = px(p.lon, r), y = py(p.lon, r);
+      const x = px(p.lon + p.nudge, r), y = py(p.lon + p.nudge, r);
       // piccolo trattino sul bordo interno dello zodiaco
       const tick = node("line", {
         x1: px(p.lon, R_SIGN).toFixed(1), y1: py(p.lon, R_SIGN).toFixed(1),
@@ -152,13 +155,14 @@
 
       const grp = node("g", {}, g);
       const [name, glyph] = POINTS[p.chiave];
-      const t = label(glyph + VS, x, y, 26, ink, grp);
-      let desc = name + " \u2014 " + fmtPos(p.lon);
-      if (p.casa) desc += " \u00B7 Casa " + ROMAN[p.casa - 1];
-      if (p.retro) desc += " \u00B7 retrogrado";
+      const t = label(glyph + VS, x, y, 32, ink, grp);
+      const sg = p.segno ? p.segno.charAt(0).toUpperCase() + p.segno.slice(1) : null;
+      let desc = name + " \u2014 " + (sg && p.grado ? sg + " " + p.grado : fmtPos(p.lon));
+      if (Number.isInteger(p.casa) && p.casa >= 1 && p.casa <= 12) desc += " \u00B7 Casa " + ROMAN[p.casa - 1];
+      if (p.retro) desc += " \u00B7 moto retrogrado";
       node("title", {}, grp).textContent = desc;
       if (p.retro) {
-        const rr = label("R", x + 13, y + 10, 11, gold, grp);
+        const rr = label("R", x + 16, y + 12, 14, gold, grp);
         rr.style.fontWeight = "700";
       }
       t.setAttribute("aria-hidden", "true");
