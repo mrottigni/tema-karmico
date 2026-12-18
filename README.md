@@ -1,0 +1,95 @@
+# Tema karmico
+
+Sito pubblico che calcola un tema natale in chiave karmica: Nodi lunari, Saturno, Plutone, Chirone, Lilith media,
+dodicesima casa. Backend FastAPI + pyswisseph (Swiss Ephemeris), frontend statico (HTML/CSS/JS senza dipendenze).
+
+La lettura è simbolica e a scopo di riflessione: non ha alcun fondamento scientifico e non sostituisce
+consulti medici, psicologici o legali. I dati di nascita non vengono salvati né registrati nei log.
+
+## Avvio locale (Docker)
+
+`pyswisseph` non ha wheel per Windows, quindi lo sviluppo avviene in un container Linux. Dalla radice del repository
+(in Git Bash su Windows):
+
+```bash
+docker build -t tema-karmico-dev dev/          # una volta sola
+bash dev/run.sh python backend/scripts/fetch_ephe.py      # effemeridi
+bash dev/run.sh python backend/scripts/fetch_geonames.py  # dati GeoNames
+# poi build_cities.py (vedi sotto)
+TK_DEV=1 PORT=8000 bash dev/run.sh uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
+```
+
+Con `TK_DEV=1` l'app serve anche `frontend/`: apri http://localhost:8000. Test:
+
+```bash
+bash dev/run.sh pytest backend/tests -v
+```
+
+## Ricostruire i dati (non sono nel repository)
+
+Dettagli in `backend/data/README.md`.
+
+```bash
+python backend/scripts/fetch_geonames.py
+python backend/scripts/build_cities.py \
+    backend/data/geonames/cities1000.txt backend/data/geonames/admin1CodesASCII.txt \
+    backend/data/cities.sqlite backend/data/geonames/alt_it.txt backend/data/geonames/admin2Codes.txt
+python backend/scripts/fetch_ephe.py      # sepl_18, semo_18, seas_18 in backend/data/ephe/
+```
+
+## Testi
+
+Le interpretazioni stanno in `backend/testi/*.json`. Dopo ogni modifica:
+
+```bash
+bash dev/run.sh pytest backend/tests/test_testi.py
+```
+
+`backend/tests/test_reference.py` confronta l'app con calcoli indipendenti da Meeus, *Astronomical Algorithms*
+(Sole, Luna, Nodo vero, Lilith media, Ascendente, MC; tolleranze 0,1° e 0,2° per l'Ascendente). Viene saltato se
+mancano database città ed effemeridi.
+
+## Deploy su VPS (Linux, Debian/Ubuntu)
+
+Sostituisci `tema.example.org` con il tuo dominio.
+
+1. Utente e codice:
+   ```bash
+   sudo useradd --system --home /srv/tema-karmico --shell /usr/sbin/nologin temakarmico
+   sudo git clone <URL-del-repository> /srv/tema-karmico
+   ```
+2. Ambiente Python 3.12+:
+   ```bash
+   cd /srv/tema-karmico && sudo python3 -m venv .venv && sudo .venv/bin/pip install .
+   ```
+3. Dati: esegui i tre comandi della sezione "Ricostruire i dati" con `.venv/bin/python`, poi
+   `sudo chown -R temakarmico: backend/data`.
+4. Servizio: `sudo cp deploy/tema-karmico.service /etc/systemd/system/ && sudo systemctl enable --now tema-karmico`.
+   Gira con **un solo worker** (il limite di richieste è in memoria) e ascolta solo su 127.0.0.1:8000.
+5. Nginx: `sudo apt install nginx certbot`, copia `deploy/nginx.conf` in `/etc/nginx/conf.d/tema-karmico.conf`,
+   imposta `server_name` e i percorsi. Prima del certificato commenta il blocco `server` su 443, poi:
+   ```bash
+   sudo mkdir -p /var/www/certbot && sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot certonly --webroot -w /var/www/certbot -d tema.example.org
+   ```
+   Riattiva il blocco 443 e ricarica Nginx. Verifica con `nginx -t`.
+6. Log: `sudo cp deploy/logrotate.conf /etc/logrotate.d/tema-karmico` (giornaliero, 7 copie).
+
+La CSP in `nginx.conf` vieta script e stili inline: il frontend è scritto di conseguenza, non aggiungere `<style>`,
+`style="..."` o gestori `onclick=`.
+
+## Licenza e codice sorgente (AGPL-3.0)
+
+Il progetto è sotto AGPL-3.0 (vedi `LICENSE`): chi usa il sito via rete deve poter ottenere il codice sorgente,
+comprese le tue modifiche. Imposta `SOURCE_URL` all'inizio di `frontend/app.js` con l'URL del repository pubblico:
+il link "codice sorgente" del sito punta lì. Swiss Ephemeris è usata con licenza AGPL; i dati delle città sono di
+GeoNames (CC BY 4.0) e l'attribuzione deve restare visibile nel sito.
+
+## Prima di pubblicare
+
+- [ ] `SOURCE_URL` in `frontend/app.js` impostato all'URL reale del repository
+- [ ] Contatto del titolare del trattamento compilato in `frontend/privacy.html`
+- [ ] `server_name` (e percorsi) in `deploy/nginx.conf` sostituiti
+- [ ] Repository sorgente pubblicato (AGPL-3.0)
+- [ ] Attribuzione GeoNames (CC BY) presente nel sito
+- [ ] `pytest backend/tests -v` tutto verde; certificato HTTPS attivo
