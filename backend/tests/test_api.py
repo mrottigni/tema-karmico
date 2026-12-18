@@ -41,7 +41,13 @@ def test_tema_ok(client):
 def test_tema_senza_ora(client):
     j = post(client, ora=None).json()
     assert j["ruota"]["cuspidi"] is None and j["ruota"]["asc"] is None
-    assert any(a["codice"] == "ora_sconosciuta" for a in j["avvisi"])
+    msg = next(a["messaggio"] for a in j["avvisi"] if a["codice"] == "ora_sconosciuta")
+    assert "Luna" in msg and "Nodi" in msg
+
+
+def test_create_app_fails_without_cities_db(ephe, fake_testi, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        create_app(ephe.parent, fake_testi, cities_db=tmp_path / "manca.sqlite")
 
 
 def test_tema_scostamento_manuale(client):

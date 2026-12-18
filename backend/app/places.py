@@ -33,6 +33,8 @@ def normalize(s: str) -> str:
 
 class Places:
     def __init__(self, db_path: Path):
+        if not Path(db_path).is_file():
+            raise FileNotFoundError(f"Database delle città non trovato: {db_path}")
         uri = Path(db_path).resolve().as_uri() + "?mode=ro"
         self._uri = uri
         self._local = threading.local()

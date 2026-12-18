@@ -147,6 +147,8 @@ def angles(jd_ut, T, lat, lon):
 CASI = [
     ("Roma 1970", 3169070, "1970-07-15", "10:00", datetime(1970, 7, 15, 8, 0), 2.0, 40.2, "placidus"),
     ("Milano 1985", 3173435, "1985-06-20", "08:15", datetime(1985, 6, 20, 6, 15), 2.0, 54.6, "placidus"),
+    ("Roma 1966 ora legale", 3169070, "1966-07-20", "10:00", datetime(1966, 7, 20, 8, 0), 2.0, 38.0, "placidus"),
+    ("Roma 1970 ora ignota", 3169070, "1970-07-15", None, datetime(1970, 7, 15, 10, 0), 2.0, 40.2, None),
     ("Tromso 1990", 3133895, "1990-01-10", "12:00", datetime(1990, 1, 10, 11, 0), 1.0, 56.9, "porfirio"),
 ]
 
@@ -175,7 +177,7 @@ def test_riferimento_meeus(client, label, cid, data, ora, utc, off, dt, sistema)
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["fuso"]["offset"] == off  # l'offset dell'app coincide con la regola storica
-    assert j["ruota"]["sistema"] == sistema
+    assert j["ruota"]["sistema"] == (sistema or j["ruota"]["sistema"])
 
     lat, lon = j["luogo"]["lat"], j["luogo"]["lon"]
     h = utc.hour + utc.minute / 60.0
@@ -189,6 +191,10 @@ def test_riferimento_meeus(client, label, cid, data, ora, utc, off, dt, sistema)
     _track("Nodo vero", diff(pts["nodo_nord"], true_node(T)), 0.1)
     _track("Lilith media", diff(pts["lilith"], mean_apogee(T)), 0.1)
     assert diff(pts["nodo_sud"], pts["nodo_nord"] + 180.0) < 1e-9
+
+    if ora is None:  # ora ignota: mezzogiorno locale, nessun Ascendente ne' case
+        assert j["ruota"]["asc"] is None and j["ruota"]["cuspidi"] is None
+        return
 
     asc, mc = angles(jd_ut, T_ut, lat, lon)
     _track("Ascendente", diff(j["ruota"]["asc"], asc), 0.2)

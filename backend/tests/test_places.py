@@ -1,4 +1,6 @@
-from app.places import normalize
+import pytest
+
+from app.places import Places, normalize
 
 
 def test_search_prefix_ranked_by_population(places):
@@ -129,3 +131,8 @@ def test_same_tier_italy_first_then_population(places):
 
 def test_search_with_lone_surrogate_does_not_raise(places):
     assert places.search("ro\ud800ma")[0].id == 3169070
+
+
+def test_missing_db_fails_at_construction(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        Places(tmp_path / "manca.sqlite")

@@ -21,6 +21,7 @@ let options = [];      // risultati correnti dell'autocompletamento
 let active = -1;
 let timer = null;
 let searchSeq = 0;
+let calcSeq = 0;
 let lastBody = null;   // parametri dell'ultimo calcolo riuscito
 const PLACEHOLDER = el.citta.placeholder;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -28,6 +29,12 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
 
 const PROV_PREFIX = /^(?:provincia (?:dell'\s*|(?:della|del|di)\s+)|citt\u00e0 metropolitana di\s+|libero consorzio comunale di\s+)/i;
+
+let regionNames = null;
+try { regionNames = new Intl.DisplayNames(["it"], { type: "region" }); } catch { /* browser senza supporto */ }
+function countryName(code) {
+  try { return (regionNames && regionNames.of(code)) || code; } catch { return code; }
+}
 
 function cityLabel(c) {
   const parts = [c.nome];
@@ -40,7 +47,7 @@ function cityLabel(c) {
   if (prov && prov !== name && bare !== name && bare !== noArt) parts.push(c.provincia);
   if (c.regione) parts.push(c.regione);
   let s = parts.join(", ");
-  if (c.nazione) s += " (" + c.nazione + ")";
+  if (c.nazione && c.nazione !== "IT") s += " (" + countryName(c.nazione) + ")";
   return s;
 }
 
@@ -231,6 +238,7 @@ function readForm() {
   if (!selected) return { error: "Scegli il luogo di nascita dall'elenco dei suggerimenti." };
   let off = null;
   const u = el.scost.value.trim();
+  if (el.scost.validity.badInput) return { error: "Lo scostamento da UTC deve essere un numero tra -12 e 14." };
   if (u !== "") {
     if (!validOffset(u)) return { error: "Lo scostamento da UTC deve essere un numero tra -12 e 14." };
     off = Number(u);
@@ -245,6 +253,7 @@ async function calculate() {
   if (f.error) { showError(f.error); return; }
   el.calcola.disabled = true;
   el.stato.textContent = "Calcolo in corso…";
+  const seq = ++calcSeq;
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 15000);
   try {
@@ -256,6 +265,7 @@ async function calculate() {
     });
     let payload = null;
     try { payload = await r.json(); } catch { /* risposta non JSON */ }
+    if (seq !== calcSeq) return;  // risposta superata da un calcolo più recente
     if (!r.ok || !(payload && payload.luogo)) {
       el.risultato.hidden = true;
       if (r.status === 404 && payload && payload.errore) {
@@ -277,6 +287,7 @@ async function calculate() {
     render(payload, f.body);
     el.stato.textContent = "Tema calcolato.";
   } catch (err) {
+    if (seq !== calcSeq) return;
     el.risultato.hidden = true;
     showError(err && err.name === "AbortError"
       ? "Il server non risponde: riprova tra poco."
@@ -284,7 +295,7 @@ async function calculate() {
     el.stato.textContent = "";
   } finally {
     clearTimeout(to);
-    el.calcola.disabled = false;
+    if (seq === calcSeq) el.calcola.disabled = false;
   }
 }
 
@@ -313,9 +324,11 @@ function render(data, body) {
     (data.fuso.manuale ? " (impostato a mano)" : data.fuso.ora_legale ? " (ora legale)" : "");
 
   el.sintesi.replaceChildren();
+  const lunaApprox = !body.ora;
   [["Sole", data.sintesi.sole], ["Luna", data.sintesi.luna], ["Ascendente", data.sintesi.ascendente]].forEach(([k, v]) => {
     const box = document.createElement("div");
-    box.append(text("dt", k), text("dd", v ? cap(v) : "non calcolabile senza ora"));
+    const val = v ? cap(v) + (k === "Luna" && lunaApprox ? " (approssimativa)" : "") : "non calcolabile senza ora";
+    box.append(text("dt", k), text("dd", val));
     el.sintesi.appendChild(box);
   });
 

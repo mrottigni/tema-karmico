@@ -22,7 +22,7 @@ from app.timeconv import local_to_utc
 ROOT = Path(__file__).resolve().parents[2]
 
 AVVISI_IT = {
-    "ora_sconosciuta": "Ora di nascita non indicata: il calcolo usa mezzogiorno, quindi Ascendente e case non sono disponibili.",
+    "ora_sconosciuta": "Senza l'ora di nascita il tema è calcolato per mezzogiorno: Ascendente, case e XII casa non sono disponibili, e la posizione della Luna (che si sposta di circa 13° al giorno) potrebbe essere in un segno diverso. Anche i Nodi possono variare di qualche frazione di grado.",
     "ora_ambigua": "L'ora indicata cade nel cambio dell'ora legale ed è ambigua: è stata usata la prima occorrenza.",
     "ora_inesistente": "L'ora indicata non esiste a causa del cambio dell'ora legale: è stata adattata automaticamente.",
     "italia_1940_1946": "Tra il 1940 e il 1946 l'Italia ha usato regimi orari irregolari: verifica l'ora di nascita.",

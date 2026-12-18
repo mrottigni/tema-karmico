@@ -31,3 +31,6 @@ python backend/scripts/fetch_ephe.py     # scrive in backend/data/ephe/
 ```
 
 Con Docker di sviluppo: `bash dev/run.sh python backend/scripts/fetch_ephe.py`.
+
+Licenza: i file `.se1` sono distribuiti da Astrodienst con la stessa licenza della libreria Swiss Ephemeris
+(AGPL oppure Swiss Ephemeris Professional Licence).
