@@ -1,6 +1,7 @@
 """Ricerca città su database SQLite costruito da GeoNames."""
 import re
 import sqlite3
+import threading
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,7 +34,16 @@ def normalize(s: str) -> str:
 class Places:
     def __init__(self, db_path: Path):
         uri = Path(db_path).resolve().as_uri() + "?mode=ro"
-        self._db = sqlite3.connect(uri, uri=True, check_same_thread=False)
+        self._uri = uri
+        self._local = threading.local()
+
+    @property
+    def _db(self) -> sqlite3.Connection:
+        """Connessione di sola lettura per thread (sqlite3 non è sicuro in concorrenza)."""
+        db = getattr(self._local, "db", None)
+        if db is None:
+            db = self._local.db = sqlite3.connect(self._uri, uri=True)
+        return db
 
     def search(self, q: str, limit: int = 10) -> list[City]:
         q = normalize(q)

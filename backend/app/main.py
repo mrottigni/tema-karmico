@@ -34,7 +34,7 @@ AVVISI_IT = {
 class TemaIn(BaseModel):
     data: str
     ora: str | None = None
-    citta_id: int
+    citta_id: int = Field(ge=1, le=2**63 - 1)
     scostamento_utc: float | None = None
     nome: str | None = Field(default=None, max_length=100)
 
@@ -91,6 +91,8 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
     @app.middleware("http")
     async def rate_limit(request: Request, call_next):
         if request.url.path.startswith("/api/"):
+            # X-Real-IP è affidabile solo perché uvicorn ascolta su 127.0.0.1 dietro
+            # Nginx, che lo imposta da $remote_addr.
             key = request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
             if not limiter.allow(key, _time.monotonic()):
                 return _err(429, "Troppe richieste, riprova tra un minuto")

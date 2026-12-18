@@ -121,3 +121,28 @@ def test_rate_limit_solo_api(client):
     for _ in range(40):
         client.get("/altro", headers={"X-Real-IP": "7.7.7.7"})
     assert client.get("/api/citta?q=rom", headers={"X-Real-IP": "7.7.7.7"}).status_code == 200
+
+
+@pytest.mark.parametrize("cid", [10**30, 0, -5])
+def test_citta_id_fuori_intervallo(client, cid):
+    r = post(client, citta_id=cid)
+    assert r.status_code == 422 and "errore" in r.json()
+
+
+def test_richieste_parallele(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    # Evita il rate limit (30/min): chiavi diverse per ogni richiesta.
+    def tema(i):
+        body = {"data": "1970-07-15", "ora": "10:00", "citta_id": 3169070}
+        return client.post("/api/tema", json=body, headers={"X-Real-IP": f"10.0.0.{i}"})
+
+    def citta(i):
+        return client.get("/api/citta?q=rom", headers={"X-Real-IP": f"10.1.0.{i}"})
+
+    seq_t, seq_c = tema(100).json(), citta(100).json()
+    with ThreadPoolExecutor(20) as ex:
+        ts = list(ex.map(tema, range(20)))
+        cs = list(ex.map(citta, range(20)))
+    assert all(r.status_code == 200 and r.json() == seq_t for r in ts)
+    assert all(r.status_code == 200 and r.json() == seq_c for r in cs)
