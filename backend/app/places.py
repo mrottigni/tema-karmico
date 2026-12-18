@@ -50,24 +50,31 @@ class Places:
         if len(q) < 2:
             return []
         # Ricerca per prefisso con range scan sull'indice coprente names(is_display, norm, prio, city_id).
-        # Prima i nomi mostrati (esatti poi prefisso), poi, solo se manca spazio, i nomi alternativi.
-        # A parità: Italia prima, popolazione decrescente (entrambe codificate in names.prio).
+        # Ordine: prima l'Italia, poi il resto; in ciascun gruppo: nome mostrato esatto, alias esatto,
+        # nome mostrato per prefisso, alias per prefisso; a parità popolazione decrescente.
+        # prio = popolazione (+10^10 per l'Italia). Si passa al livello successivo solo se manca spazio.
         hi = q + "\uffff"
-        ids = [r[0] for r in self._db.execute(
-            "SELECT city_id FROM names WHERE is_display = 1 AND norm >= ? AND norm < ? "
-            "ORDER BY (norm <> ?), prio DESC, city_id LIMIT ?",
-            (q, hi, q, limit),
-        )]
-        if len(ids) < limit:
-            have = set(ids)
-            for (cid,) in self._db.execute(
-                "SELECT city_id FROM names WHERE is_display = 0 AND norm >= ? AND norm < ? "
-                "GROUP BY city_id ORDER BY MAX(prio) DESC, city_id LIMIT ?",
-                (q, hi, limit),
+        italy = 10**10
+        ids: list[int] = []
+        have: set[int] = set()
+        for in_italy in (True, False):
+            pc = "prio >= ?" if in_italy else "prio < ?"
+            for display, rng, args in (
+                (1, "norm = ?", (q,)),
+                (0, "norm = ?", (q,)),
+                (1, "norm > ? AND norm < ?", (q, hi)),
+                (0, "norm > ? AND norm < ?", (q, hi)),
             ):
-                if cid not in have and len(ids) < limit:
-                    ids.append(cid)
-                    have.add(cid)
+                if len(ids) >= limit:
+                    break
+                for (cid,) in self._db.execute(
+                    f"SELECT city_id FROM names WHERE is_display = ? AND {rng} AND {pc} "
+                    "GROUP BY city_id ORDER BY MAX(prio) DESC, city_id LIMIT ?",
+                    (display, *args, italy, limit + len(have)),
+                ):
+                    if cid not in have and len(ids) < limit:
+                        ids.append(cid)
+                        have.add(cid)
         if not ids:
             return []
         marks = ",".join("?" * len(ids))

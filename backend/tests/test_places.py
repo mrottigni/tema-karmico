@@ -101,8 +101,16 @@ def test_display_name_prefix_beats_foreign_alt_name_match(places):
     assert 6100001 in ids
 
 
-def test_alt_name_still_found_after_display_matches(places):
+def test_rome_finds_roma_first_even_with_italian_display_prefixes(places):
     assert places.search("rome")[0].id == 3169070
+
+
+def test_italian_prefix_beats_foreign_exact_match(places):
+    # "Rhod" (US, nome mostrato esatto) dopo Rhodena (IT, solo prefisso), poi Rhodes (GR)
+    assert [c.id for c in places.search("rhod")] == [6100004, 6100006, 6100005]
+
+
+def test_alt_name_still_found_after_display_matches(places):
     assert places.search("mailand")[0].id == 3173435
 
 
@@ -113,7 +121,7 @@ def test_exact_display_name_beats_larger_prefix_match(places):
 
 
 def test_same_tier_italy_first_then_population(places):
-    ids = [c.id for c in places.search("rhod")]
+    ids = [c.id for c in places.search("rhode")]
     assert ids == [6100004, 6100005]
     ids = [c.id for c in places.search("valencia")]
     assert ids == [3625549, 2509954]  # stessa tier, nessuna IT: popolazione decrescente
