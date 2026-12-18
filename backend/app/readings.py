@@ -27,8 +27,8 @@ NAMES = {
 _ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
 
 
-def validate_file(path: Path) -> list[str]:
-    """Elenca gli errori del file: chiavi mancanti, testi vuoti, parole fuori 80-150."""
+def validate_file(path: Path, check_length: bool = True) -> list[str]:
+    """Elenca gli errori del file: chiavi mancanti, testi vuoti e, se check_length, parole fuori 80-150."""
     path = Path(path)
     name = path.stem
     if name not in REQUIRED_FILES:
@@ -37,6 +37,9 @@ def validate_file(path: Path) -> list[str]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return [f"{path.name}: impossibile leggere il file ({exc})"]
+
+    if not isinstance(data, dict):
+        return [f"{path.name}: la radice deve essere un oggetto JSON"]
 
     errors: list[str] = []
     if not isinstance(data.get("titolo"), str) or not data["titolo"].strip():
@@ -52,7 +55,7 @@ def validate_file(path: Path) -> list[str]:
                 errors.append(f"{name}.{section}.{key}: testo mancante o vuoto")
                 continue
             n = len(text.split())
-            if not MIN_WORDS <= n <= MAX_WORDS:
+            if check_length and not MIN_WORDS <= n <= MAX_WORDS:
                 errors.append(f"{name}.{section}.{key}: {n} parole (richieste {MIN_WORDS}-{MAX_WORDS})")
     return errors
 
@@ -76,8 +79,14 @@ def _position(p: Point) -> str:
 
 class Readings:
     def __init__(self, testi_dir: Path):
+        testi_dir = Path(testi_dir)
+        errors: list[str] = []
+        for name in REQUIRED_FILES:
+            errors += validate_file(testi_dir / f"{name}.json", check_length=False)
+        if errors:
+            raise ValueError("Testi non validi:\n" + "\n".join(errors))
         self._data = {
-            name: json.loads((Path(testi_dir) / f"{name}.json").read_text(encoding="utf-8"))
+            name: json.loads((testi_dir / f"{name}.json").read_text(encoding="utf-8"))
             for name in REQUIRED_FILES
         }
 

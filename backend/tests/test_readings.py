@@ -60,3 +60,34 @@ def test_validate_reports_missing_and_length(tmp_path):
 def test_validate_ok_on_fake(fake_testi):
     assert validate_file(fake_testi / "retrogradi.json") == []
     assert validate_file(fake_testi / "nope.json") != []
+
+
+def test_init_fails_fast_on_structural_errors(fake_testi):
+    import pytest
+
+    p = fake_testi / "nodo_nord.json"
+    data = json.loads(p.read_text(encoding="utf-8"))
+    del data["segni"]["pesci"]
+    p.write_text(json.dumps(data), encoding="utf-8")
+    (fake_testi / "lilith.json").unlink()
+    with pytest.raises(ValueError) as e:
+        Readings(fake_testi)
+    msg = str(e.value)
+    assert "nodo_nord.segni.pesci" in msg and "lilith" in msg
+
+
+def test_init_ignores_word_count(fake_testi, chart_rome):
+    p = fake_testi / "nodo_nord.json"
+    data = json.loads(p.read_text(encoding="utf-8"))
+    data["segni"]["pesci"] = "poche parole"
+    p.write_text(json.dumps(data), encoding="utf-8")
+    assert validate_file(p) != []
+    assert Readings(fake_testi).resolve(chart_rome)
+
+
+def test_validate_non_object_root(tmp_path):
+    p = tmp_path / "nodo_nord.json"
+    p.write_text("[1, 2]", encoding="utf-8")
+    assert len(validate_file(p)) == 1
+    p.write_text("{rotto", encoding="utf-8")
+    assert len(validate_file(p)) == 1
