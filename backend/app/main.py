@@ -1,5 +1,6 @@
 """API del tema natale karmico. I dati di nascita non vengono mai registrati nei log."""
 import asyncio
+import mimetypes
 import os
 from contextlib import asynccontextmanager
 import threading
@@ -22,6 +23,9 @@ from app.readings import Readings
 from app.timeconv import local_to_utc
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# L'immagine slim non conosce woff2: senza questa riga i caratteri uscirebbero come octet-stream.
+mimetypes.add_type("font/woff2", ".woff2")
 
 # Le richieste all'API sono piccole (poche decine di byte): oltre questo limite si rifiutano.
 MAX_CORPO = 8192

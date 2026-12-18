@@ -192,3 +192,9 @@ def test_rate_limit_dimentica_gli_ip():
 def test_avvio_e_arresto_con_pulizia(ephe, places_db, fake_testi):
     with TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db)) as c:
         assert c.get("/api/citta?q=rom").status_code == 200
+
+
+def test_caratteri_con_tipo_woff2(ephe, places_db, fake_testi, monkeypatch):
+    monkeypatch.setenv("TK_FRONTEND", "1")
+    r = TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db)).get("/fonts/instrument-sans-var.woff2")
+    assert r.status_code == 200 and r.headers["content-type"] == "font/woff2"
