@@ -1,0 +1,68 @@
+from app.places import normalize
+
+
+def test_search_prefix_ranked_by_population(places):
+    assert places.search("rom")[0].id == 3169070
+
+
+def test_search_ignores_accents(places):
+    assert places.search("forli")[0].name == "Forlì"
+
+
+def test_search_alternate_names(places):
+    assert any(c.id == 3169070 for c in places.search("rome"))
+
+
+def test_italian_display_name(places):
+    assert places.get(3169070).name == "Roma"
+    assert places.search("milano")[0].name == "Milano"
+    assert places.search("londra")[0].id == 2643743
+
+
+def test_non_italian_alt_names_ignored_for_display(places):
+    # Tromsø non ha nome italiano: resta il nome GeoNames
+    assert places.get(3133880).name == "Tromsø"
+
+
+def test_homonyms_carry_region_and_country(places):
+    r = places.search("san giorgio")
+    assert len(r) == 2 and r[0].region != r[1].region and all(c.country for c in r)
+
+
+def test_homonyms_valencia_different_countries(places):
+    r = places.search("valencia")
+    assert {c.country for c in r} == {"ES", "VE"}
+
+
+def test_get_returns_full_city(places):
+    c = places.get(3176746)
+    assert (c.region, c.country, c.tz) == ("Emilia-Romagna", "IT", "Europe/Rome")
+    assert abs(c.lat - 44.22268) < 1e-6 and abs(c.lon - 12.04075) < 1e-6
+
+
+def test_get_unknown_returns_none(places):
+    assert places.get(999999999) is None
+
+
+def test_short_query_returns_empty(places):
+    assert places.search("r") == []
+
+
+def test_search_limit(places):
+    assert len(places.search("ro", limit=1)) == 1
+
+
+def test_search_does_not_duplicate_cities(places):
+    ids = [c.id for c in places.search("rom")]
+    assert len(ids) == len(set(ids))
+
+
+def test_search_treats_like_wildcards_literally(places):
+    assert places.search("%%") == []
+
+
+def test_normalize():
+    assert normalize("Forlì") == "forli"
+    assert normalize("Tromsø") == "tromso"
+    assert normalize("Sant'Angelo-Lodigiano") == "sant angelo lodigiano"
+    assert normalize("  San   Giorgio ") == "san giorgio"

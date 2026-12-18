@@ -1,0 +1,10 @@
+3169070	Rome	Rome	Roma,Rome,Rom,Roma Capitale	41.89193	12.51133	P	PPL	IT		07				2563241			Europe/Rome	2020-01-01
+3173435	Milan	Milan	Milano,Milan,Mailand	45.46427	9.18951	P	PPL	IT		09				1236837			Europe/Rome	2020-01-01
+3176746	Forlì	Forli	Forli,Forlì,Forlí	44.22268	12.04075	P	PPL	IT		05				117910			Europe/Rome	2020-01-01
+3133880	Tromsø	Tromso	Tromso,Tromsø,Tromsö	69.6496	18.957	P	PPL	NO		55				52436			Europe/Oslo	2020-01-01
+6000001	San Giorgio	San Giorgio	San Giorgio di Piano	44.6422	11.3728	P	PPL	IT		05				8000			Europe/Rome	2020-01-01
+6000002	San Giorgio	San Giorgio		45.8	12.9	P	PPL	IT		03				5000			Europe/Rome	2020-01-01
+3625549	Valencia	Valencia	Valencia de Venezuela	10.162	-68.0077	P	PPL	VE		23				1385000			America/Caracas	2020-01-01
+2509954	Valencia	Valencia	Valencia,Valencia de Espanya	39.46975	-0.37739	P	PPL	ES		60				792492			Europe/Madrid	2020-01-01
+2643743	London	London	Londra,London,Londres	51.50853	-0.12574	P	PPL	GB		ENG				7556900			Europe/London	2020-01-01
+3169071	Romano	Romano		45.5	9.8	P	PPL	IT		09				1000			Europe/Rome	2020-01-01

@@ -1,0 +1,80 @@
+"""Costruisce il database SQLite delle città da file GeoNames.
+
+Uso:
+    python backend/scripts/build_cities.py <cities1000.txt> <admin1CodesASCII.txt> <out.sqlite> [alt_it.txt]
+"""
+import csv
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.places import normalize  # noqa: E402
+
+csv.field_size_limit(sys.maxsize)
+
+SCHEMA = """
+CREATE TABLE cities(
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, region TEXT NOT NULL, country TEXT NOT NULL,
+    lat REAL NOT NULL, lon REAL NOT NULL, tz TEXT NOT NULL, population INTEGER NOT NULL);
+CREATE TABLE names(city_id INTEGER NOT NULL, norm TEXT NOT NULL);
+"""
+
+
+def _read_admin1(path: Path) -> dict[str, str]:
+    out = {}
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
+            if len(row) >= 2:
+                out[row[0]] = row[1]
+    return out
+
+
+def _read_italian_names(path: Path) -> dict[int, str]:
+    """Nome italiano per geonameid: preferito, altrimenti il primo; esclusi colloquiali e storici."""
+    chosen: dict[int, tuple[bool, str]] = {}
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
+            if len(row) < 8 or row[2] != "it" or row[6] == "1" or row[7] == "1" or not row[3]:
+                continue
+            gid, preferred = int(row[1]), row[4] == "1"
+            if gid not in chosen or (preferred and not chosen[gid][0]):
+                chosen[gid] = (preferred, row[3])
+    return {gid: name for gid, (_, name) in chosen.items()}
+
+
+def build(cities_txt: Path, admin1_txt: Path, out_db: Path, alt_it_txt: Path | None = None) -> int:
+    admin1 = _read_admin1(admin1_txt)
+    italian = _read_italian_names(alt_it_txt) if alt_it_txt else {}
+    out_db = Path(out_db)
+    out_db.parent.mkdir(parents=True, exist_ok=True)
+    out_db.unlink(missing_ok=True)
+    db = sqlite3.connect(out_db)
+    db.executescript(SCHEMA)
+    count = 0
+    with open(cities_txt, encoding="utf-8", newline="") as f:
+        for r in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
+            if len(r) < 18:
+                continue
+            gid, name, ascii_name, alts = int(r[0]), r[1], r[2], r[3]
+            country, region = r[8], admin1.get(f"{r[8]}.{r[10]}", "")
+            display = italian.get(gid, name)
+            db.execute(
+                "INSERT INTO cities VALUES (?,?,?,?,?,?,?,?)",
+                (gid, display, region, country, float(r[4]), float(r[5]), r[17], int(r[14] or 0)),
+            )
+            norms = {normalize(n) for n in [display, name, ascii_name, *alts.split(",")] if n}
+            db.executemany("INSERT INTO names VALUES (?,?)", [(gid, n) for n in norms if n])
+            count += 1
+    db.execute("CREATE INDEX names_norm ON names(norm)")
+    db.commit()
+    db.close()
+    return count
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (4, 5):
+        sys.exit(__doc__)
+    alt = Path(sys.argv[4]) if len(sys.argv) == 5 else None
+    n = build(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), alt)
+    print(f"{n} città scritte in {sys.argv[3]}")

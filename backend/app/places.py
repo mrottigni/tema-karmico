@@ -1,0 +1,55 @@
+"""Ricerca città su database SQLite costruito da GeoNames."""
+import re
+import sqlite3
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+
+# Lettere che NFKD non scompone in base + segno diacritico.
+_FOLD = str.maketrans({"ø": "o", "đ": "d", "ł": "l", "ß": "ss", "æ": "ae", "œ": "oe", "ð": "d", "þ": "th", "ı": "i"})
+
+
+@dataclass(frozen=True)
+class City:
+    id: int
+    name: str
+    region: str
+    country: str
+    lat: float
+    lon: float
+    tz: str
+
+
+def normalize(s: str) -> str:
+    """Minuscole, senza accenti; apostrofi e trattini diventano spazi."""
+    s = s.lower().translate(_FOLD)
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    s = re.sub(r"['’`´\-‐–]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+class Places:
+    def __init__(self, db_path: Path):
+        uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+        self._db = sqlite3.connect(uri, uri=True, check_same_thread=False)
+
+    def search(self, q: str, limit: int = 10) -> list[City]:
+        q = normalize(q)
+        if len(q) < 2:
+            return []
+        rows = self._db.execute(
+            "SELECT c.id, c.name, c.region, c.country, c.lat, c.lon, c.tz "
+            "FROM cities c WHERE c.id IN "
+            "(SELECT city_id FROM names WHERE norm >= ? AND norm < ?) "
+            "ORDER BY c.population DESC, c.id LIMIT ?",
+            (q, q + "\uffff", limit),
+        ).fetchall()
+        return [City(*r) for r in rows]
+
+    def get(self, city_id: int) -> City | None:
+        row = self._db.execute(
+            "SELECT id, name, region, country, lat, lon, tz FROM cities WHERE id = ?",
+            (city_id,),
+        ).fetchone()
+        return City(*row) if row else None
