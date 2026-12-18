@@ -24,3 +24,14 @@ def places_db(tmp_path_factory) -> Path:
 @pytest.fixture(scope="session")
 def places(places_db) -> Places:
     return Places(places_db)
+
+
+EPHE_DIR = Path(__file__).resolve().parents[1] / "data" / "ephe"
+
+
+@pytest.fixture(scope="session")
+def ephe():
+    from app.ephem import init_ephe
+
+    init_ephe(EPHE_DIR)
+    return EPHE_DIR

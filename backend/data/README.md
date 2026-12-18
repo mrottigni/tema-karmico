@@ -20,3 +20,14 @@ python backend/scripts/build_cities.py \
 
 Gli ultimi due argomenti (nomi italiani, province) sono opzionali. Con Docker di sviluppo:
 `bash dev/run.sh python backend/scripts/fetch_geonames.py`.
+
+## Effemeridi Swiss Ephemeris
+
+I file `.se1` (sepl_18, semo_18, seas_18) non sono nel repository. Provengono dal repository
+ufficiale https://github.com/aloistr/swisseph (cartella `ephe`). Dalla radice del repository:
+
+```bash
+python backend/scripts/fetch_ephe.py     # scrive in backend/data/ephe/
+```
+
+Con Docker di sviluppo: `bash dev/run.sh python backend/scripts/fetch_ephe.py`.
