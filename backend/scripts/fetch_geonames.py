@@ -1,6 +1,6 @@
 """Scarica i dati GeoNames in backend/data/geonames/ (cartella ignorata da git).
 
-Scarica cities1000.zip, admin1CodesASCII.txt e alternateNamesV2.zip; dell'ultimo,
+Scarica cities1000.zip, admin1CodesASCII.txt, admin2Codes.txt e alternateNamesV2.zip; dell'ultimo,
 molto grande, estrae in streaming solo le righe in italiano (alt_it.txt).
 """
 import io
@@ -26,6 +26,7 @@ def main() -> None:
         z.extract("cities1000.txt", OUT)
     cities_zip.unlink()
     download("admin1CodesASCII.txt")
+    download("admin2Codes.txt")
 
     alt_zip = download("alternateNamesV2.zip")
     n = 0

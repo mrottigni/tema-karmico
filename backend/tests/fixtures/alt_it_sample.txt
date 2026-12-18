@@ -1,5 +1,9 @@
-1	3169070	it	Roma	1					
-2	3169070	it	Roma antica			1			
-3	3173435	it	Milano						
-4	3169070	en	Rome	1					
-5	2643743	it	Londra	1					
+1	3169070	en	Rome	1					
+2	3169070	it	Roma antica	1			1		
+3	3169070	it	Romolo	1		1			
+4	3169070	it	Roma	1					
+5	3173435	it	Milano						
+6	3173435	it	Milan						
+7	2643743	it	Londra	1					
+8	3174618	it	Lombardia	1					
+9	3182163	it	Provincia di Bergamo	1					

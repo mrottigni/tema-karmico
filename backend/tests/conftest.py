@@ -16,6 +16,7 @@ def places_db(tmp_path_factory) -> Path:
         FIXTURES / "admin1_sample.txt",
         db,
         FIXTURES / "alt_it_sample.txt",
+        FIXTURES / "admin2_sample.txt",
     )
     return db
 

@@ -66,3 +66,27 @@ def test_normalize():
     assert normalize("Tromsø") == "tromso"
     assert normalize("Sant'Angelo-Lodigiano") == "sant angelo lodigiano"
     assert normalize("  San   Giorgio ") == "san giorgio"
+
+
+def test_region_localized_to_italian(places):
+    assert places.get(3173435).region == "Lombardia"
+    assert places.get(3169070).region == "Latium"  # nessun nome italiano nel fixture
+
+
+def test_same_region_homonyms_differ_by_province(places):
+    r = places.search("castelnuovo")
+    assert len(r) == 2 and r[0].region == r[1].region
+    assert {c.province for c in r} == {"Provincia di Bergamo", "Varese"}
+
+
+def test_city_without_province_has_empty_string(places):
+    assert places.get(3169070).province == ""
+
+
+def test_italian_name_excludes_colloquial_historic_and_other_languages(places):
+    # nel fixture le righe escluse precedono quella corretta
+    assert places.get(3169070).name == "Roma"
+
+
+def test_italian_name_first_when_none_preferred(places):
+    assert places.get(3173435).name == "Milano"

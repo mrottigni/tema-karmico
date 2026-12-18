@@ -8,3 +8,5 @@
 2509954	Valencia	Valencia	Valencia,Valencia de Espanya	39.46975	-0.37739	P	PPL	ES		60				792492			Europe/Madrid	2020-01-01
 2643743	London	London	Londra,London,Londres	51.50853	-0.12574	P	PPL	GB		ENG				7556900			Europe/London	2020-01-01
 3169071	Romano	Romano		45.5	9.8	P	PPL	IT		09				1000			Europe/Rome	2020-01-01
+6000003	Castelnuovo	Castelnuovo		45.7	9.6	P	PPL	IT		09	BG			3000			Europe/Rome	2020-01-01
+6000004	Castelnuovo	Castelnuovo		45.9	8.8	P	PPL	IT		09	VA			2000			Europe/Rome	2020-01-01

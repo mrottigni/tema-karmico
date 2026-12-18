@@ -14,6 +14,7 @@ class City:
     id: int
     name: str
     region: str
+    province: str
     country: str
     lat: float
     lon: float
@@ -39,7 +40,7 @@ class Places:
         if len(q) < 2:
             return []
         rows = self._db.execute(
-            "SELECT c.id, c.name, c.region, c.country, c.lat, c.lon, c.tz "
+            "SELECT c.id, c.name, c.region, c.province, c.country, c.lat, c.lon, c.tz "
             "FROM cities c WHERE c.id IN "
             "(SELECT city_id FROM names WHERE norm >= ? AND norm < ?) "
             "ORDER BY c.population DESC, c.id LIMIT ?",
@@ -49,7 +50,7 @@ class Places:
 
     def get(self, city_id: int) -> City | None:
         row = self._db.execute(
-            "SELECT id, name, region, country, lat, lon, tz FROM cities WHERE id = ?",
+            "SELECT id, name, region, province, country, lat, lon, tz FROM cities WHERE id = ?",
             (city_id,),
         ).fetchone()
         return City(*row) if row else None
