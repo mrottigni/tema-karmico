@@ -27,12 +27,17 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
 
-const PROV_PREFIX = /^(provincia (di|del|della|dell')|citt\u00e0 metropolitana di|libero consorzio comunale di)\s*/i;
+const PROV_PREFIX = /^(?:provincia (?:dell'\s*|(?:della|del|di)\s+)|citt\u00e0 metropolitana di\s+|libero consorzio comunale di\s+)/i;
 
 function cityLabel(c) {
   const parts = [c.nome];
-  const bare = c.provincia ? c.provincia.replace(PROV_PREFIX, "") : "";
-  if (c.provincia && c.provincia !== c.nome && bare.toLowerCase() !== c.nome.toLowerCase()) parts.push(c.provincia);
+  const norm = (t) => t.replace(/[\u2019\u2018`\u00b4]/g, "'").toLowerCase();
+  const prov = c.provincia ? norm(c.provincia) : "";
+  const name = norm(c.nome);
+  const bare = prov.replace(PROV_PREFIX, "");
+  // "L'Aquila" / "Provincia dell'Aquila", "La Spezia" / "Provincia della Spezia": articolo fuso con la preposizione
+  const noArt = name.replace(/^(?:l'|la |lo |il |le |gli |i )\s*/, "");
+  if (prov && prov !== name && bare !== name && bare !== noArt) parts.push(c.provincia);
   if (c.regione) parts.push(c.regione);
   let s = parts.join(", ");
   if (c.nazione) s += " (" + c.nazione + ")";

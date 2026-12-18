@@ -46,7 +46,7 @@ class Places:
         return db
 
     def search(self, q: str, limit: int = 10) -> list[City]:
-        q = normalize(q)
+        q = normalize(q).encode("utf-8", "ignore").decode("utf-8")  # scarta surrogati isolati
         if len(q) < 2:
             return []
         # Ricerca per prefisso con range scan sull'indice coprente names(is_display, norm, prio, city_id).

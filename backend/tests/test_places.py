@@ -125,3 +125,7 @@ def test_same_tier_italy_first_then_population(places):
     assert ids == [6100004, 6100005]
     ids = [c.id for c in places.search("valencia")]
     assert ids == [3625549, 2509954]  # stessa tier, nessuna IT: popolazione decrescente
+
+
+def test_search_with_lone_surrogate_does_not_raise(places):
+    assert places.search("ro\ud800ma")[0].id == 3169070
