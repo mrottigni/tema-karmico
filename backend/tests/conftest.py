@@ -35,3 +35,23 @@ def ephe():
 
     init_ephe(EPHE_DIR)
     return EPHE_DIR
+
+
+@pytest.fixture(scope="session")
+def chart_rome(ephe):
+    from datetime import date, time
+
+    from app.chart import build_chart
+    from app.timeconv import local_to_utc
+
+    return build_chart(local_to_utc(date(1970, 7, 15), time(10, 0), "Europe/Rome"), 41.89, 12.48)
+
+
+@pytest.fixture(scope="session")
+def chart_no_time(ephe):
+    from datetime import date
+
+    from app.chart import build_chart
+    from app.timeconv import local_to_utc
+
+    return build_chart(local_to_utc(date(1980, 5, 1), None, "Europe/Rome"), 41.89, 12.48)
