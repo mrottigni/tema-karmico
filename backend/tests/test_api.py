@@ -198,3 +198,11 @@ def test_caratteri_con_tipo_woff2(ephe, places_db, fake_testi, monkeypatch):
     monkeypatch.setenv("TK_FRONTEND", "1")
     r = TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db)).get("/fonts/instrument-sans-var.woff2")
     assert r.status_code == 200 and r.headers["content-type"] == "font/woff2"
+
+
+def test_cache_control(ephe, places_db, fake_testi, monkeypatch):
+    monkeypatch.setenv("TK_FRONTEND", "1")
+    c = TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db))
+    assert c.get("/app.js").headers["cache-control"] == "no-cache"
+    assert c.get("/").headers["cache-control"] == "no-cache"
+    assert c.get("/api/citta", params={"q": "ro"}).headers["cache-control"] == "no-store"

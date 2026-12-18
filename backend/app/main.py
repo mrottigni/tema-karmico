@@ -140,6 +140,11 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
         risposta = await call_next(request)
         for nome, valore in INTESTAZIONI_SICUREZZA.items():
             risposta.headers.setdefault(nome, valore)
+        # Pagine, script e stili: il browser chiede ogni volta se sono cambiati (con l'ETag costa poco),
+        # così dopo un aggiornamento nessuno resta con il vecchio app.js. Le risposte dell'API non si conservano.
+        risposta.headers.setdefault(
+            "Cache-Control", "no-store" if request.url.path.startswith("/api/") else "no-cache"
+        )
         return risposta
 
     @app.exception_handler(RequestValidationError)
