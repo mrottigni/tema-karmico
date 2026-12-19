@@ -7,7 +7,7 @@
 /* I nomi delle variabili sono usati anche da wheel.js: --oro e' l'accento (albicocca bruciata). */
 :root{
   --sfondo:#fff;--carta:#fff;--testo:#25242b;--tenue:#5d5c66;
-  --oro:#b14d24;--oro-chiaro:#ffe2c7;--pesca:#fff1e4;--lavanda:#eef0ff;--rosa:#ffecef;
+  --oro:#b14d24;--oro-chiaro:#ffe2c7;--pesca:#fff1e4;--lavanda:#eef0ff;--lavanda-forte:#dfe3ff;--rosa:#ffecef;
   --bordo:#e4e1e8;--bordo-forte:#8a8696;--errore:#a4262c;
   --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
   --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -89,9 +89,34 @@ button:disabled{opacity:.6;cursor:wait}
 .sintesi dd{margin:.15rem 0 0;font-family:var(--serif);font-size:1.6rem;line-height:1.15}
 .avvisi{list-style:none;padding:0;margin:0 0 1.25rem}
 .avvisi li{background:var(--pesca);border:1px solid var(--oro-chiaro);padding:.65rem .9rem;margin-bottom:.5rem;border-radius:10px;font-size:.95rem}
-#ruota{display:block;width:100%;max-width:36rem;height:auto;margin:2rem auto;border-radius:50%;
+/* Indice della lettura: pillole che portano alle sezioni */
+.indice{margin:0 0 1.5rem}
+.indice-titolo{margin:0 0 .5rem;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--tenue)}
+.indice ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.45rem}
+.indice a{display:inline-flex;align-items:center;min-height:2.4rem;padding:.35rem .95rem;border-radius:999px;background:var(--lavanda);text-decoration:none;font-size:.95rem}
+.indice a:hover{background:var(--lavanda-forte);color:var(--testo)}
+.indice ol:empty{display:none}
+.torna{margin:2.5rem 0 0;text-align:center}
+
+/* Ruota, didascalia e legenda */
+.figura-ruota{margin:2rem 0 0}
+#ruota{display:block;width:100%;max-width:36rem;height:auto;margin:0 auto;border-radius:50%;
   background:radial-gradient(circle at 50% 50%,#fff 52%,#fff1e4 70%,rgba(255,241,228,0) 71%)}
 #ruota:empty{display:none}
+#ruota g[data-punto]{cursor:pointer}
+#ruota g.scelto text{fill:var(--oro)!important}
+.didascalia{min-height:1.7em;margin:.75rem 0 0;text-align:center;color:var(--tenue);font-size:.95rem}
+.legenda-titolo{margin:1.25rem 0 .5rem;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--tenue)}
+.legenda{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:.1rem 1.25rem;font-size:.95rem}
+.legenda li{display:grid;grid-template-columns:1.6rem 1fr;gap:.55rem;align-items:baseline;padding:.3rem .5rem;border-radius:8px}
+.legenda li.scelto{background:var(--oro-chiaro)}
+.legenda .pos{color:var(--tenue)}
+.glifo{display:inline-block;width:1.6rem;text-align:center;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",system-ui,sans-serif;font-size:1.15rem;line-height:1}
+.glifo.sigla{font-family:var(--sans);font-size:.8rem;font-weight:700;color:var(--oro)}
+.campione{display:inline-block;width:1.6rem;height:.9rem;align-self:start;margin-top:.4em}
+.glifo,.campione{justify-self:center}
+.campione.asse{border-top:2px dashed var(--oro);opacity:.7;height:0;margin-top:.8em}
+.campione.dodicesima{background:var(--lavanda-forte);border-radius:3px}
 .risultato section{margin-top:2.75rem;padding-top:2rem;border-top:1px solid var(--bordo)}
 .risultato section h2{font-size:1.9rem;margin:0 0 .35rem}
 .posizione{margin:0 0 .9rem;color:var(--oro);font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
@@ -111,12 +136,15 @@ button:disabled{opacity:.6;cursor:wait}
 
 @media print{
   body{background:#fff;font-size:11pt}
-  .salta,.testata,#modulo,.intro,.azioni,#t-modulo,#errore,button,form,.pianeta{display:none!important}
+  .salta,.testata,#modulo,.intro,.azioni,#t-modulo,#errore,button,form,.pianeta,.indice,.didascalia,.torna{display:none!important}
+  .legenda li.scelto{background:none}
+  #ruota{break-inside:avoid}
+  .legenda li{break-inside:avoid}
   section[aria-labelledby=t-modulo]{display:none}
   .risultato{border:0;margin:0;padding:0}
   .risultato section{border-top:1px solid #ccc}
   .sintesi div{background:none!important;border:1px solid #ccc}
-  #ruota{max-width:16cm;max-height:16cm;background:none}
+  #ruota{max-width:14cm;max-height:14cm;background:none}
   .piede{border:0;margin-top:2rem}
   .risultato section,.risultato h2{break-inside:avoid}
   .risultato h2,.risultato section h2{break-after:avoid}

@@ -11,7 +11,9 @@ const el = {
   titolo: $("r-titolo"), luogo: $("r-luogo"), fuso: $("r-fuso"), sintesi: $("r-sintesi"),
   avvisi: $("r-avvisi"), ruota: $("ruota"), sezioni: $("r-sezioni"), copia: $("copia"),
   stampa: $("stampa"), esito: $("copia-esito"), avanzate: document.querySelector("details.avanzate"),
+  indice: $("r-indice"), legenda: $("r-legenda"), didascalia: $("ruota-didascalia"), tornaSu: $("torna-su"),
 };
+const TITOLO = document.title;
 
 el.sorgente = $("sorgente");
 el.sorgente.href = SOURCE_URL;
@@ -248,6 +250,7 @@ function resetState() {
   el.avanzate.open = false;
   el.risultato.hidden = true;
   el.stato.textContent = "";
+  document.title = TITOLO;
   showError("");
 }
 
@@ -380,8 +383,18 @@ function text(tag, str, cls) {
   return n;
 }
 
+const DIDASCALIA = $("ruota-didascalia").textContent;
+
+// Salti interni senza toccare l'hash, che contiene i dati del tema da condividere.
+function vaiA(target, focus) {
+  target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  focus.focus({ preventScroll: true });
+}
+
 function render(data, body) {
   el.titolo.textContent = data.nome ? "Tema di " + data.nome : "Il tuo tema karmico";
+  // Il titolo della scheda segue il risultato: si riconosce tra più schede ed è il nome proposto per il PDF.
+  document.title = (data.nome ? "Tema di " + data.nome : "Il tuo tema") + " · " + TITOLO;
   const place = cityLabel(data.luogo);
   el.luogo.textContent = place + " · " + fmtDate(body.data) + " · " + (body.ora ? "ore " + body.ora : "ora sconosciuta");
   el.fuso.textContent = "Fuso usato: " + fmtOffset(data.fuso.offset) +
@@ -400,12 +413,26 @@ function render(data, body) {
   data.avvisi.forEach((a) => el.avvisi.appendChild(text("li", a.messaggio)));
 
   el.ruota.replaceChildren();
-  if (typeof window.renderWheel === "function") window.renderWheel(el.ruota, data.ruota);
+  el.legenda.replaceChildren();
+  el.didascalia.textContent = DIDASCALIA;
+  if (typeof window.renderWheel === "function") {
+    window.renderWheel(el.ruota, data.ruota, { legenda: el.legenda, didascalia: el.didascalia });
+  }
 
   el.sezioni.replaceChildren();
+  el.indice.replaceChildren();
   data.sezioni.forEach((s) => {
     const sec = document.createElement("section");
-    sec.appendChild(text("h2", s.titolo));
+    sec.id = "s-" + s.chiave;
+    const h = text("h2", s.titolo);
+    h.tabIndex = -1;
+    sec.appendChild(h);
+    // Nell'indice basta la prima parte del titolo: «Nodo Nord — la tua direzione» diventa «Nodo Nord».
+    const voce = document.createElement("li");
+    const a = text("a", s.titolo.split(" \u2014 ")[0]);
+    a.href = "#" + sec.id;
+    voce.appendChild(a);
+    el.indice.appendChild(voce);
     if (s.posizione) sec.appendChild(text("p", s.posizione, "posizione"));
     s.paragrafi.forEach((p) => sec.appendChild(text("p", p)));
     el.sezioni.appendChild(sec);
@@ -438,6 +465,15 @@ window.addEventListener("hashchange", () => {
   resetState();
   loadFromHash();
 });
+
+el.indice.addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  e.preventDefault();
+  const sec = document.getElementById(a.getAttribute("href").slice(1));
+  if (sec) vaiA(sec, sec.querySelector("h2"));
+});
+el.tornaSu.addEventListener("click", (e) => { e.preventDefault(); vaiA(el.risultato, el.titolo); });
 
 loadFromHash();
 

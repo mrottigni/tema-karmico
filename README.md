@@ -120,6 +120,11 @@ togli con `docker image rm tema-karmico:<versione>`). I vecchi `.tar.gz` in `/ro
 cancellare dopo aver verificato la nuova versione. Il comando `docker compose` va dato solo nella cartella
 `/docker/tema-karmico`: non tocca gli altri progetti della VPS.
 
+Anteprima dei link e icone: `frontend/anteprima.png` (1200×630, quella che mostrano WhatsApp, Telegram e i social),
+`favicon.ico`, `icon.svg` e `apple-touch-icon.png` si rigenerano dai sorgenti in `dev/immagini/` con
+`bash dev/immagini/genera.sh` (serve Chrome). I tag `og:url` e `og:image` in `frontend/index.html` contengono il
+dominio del sito: se cambia, vanno aggiornati.
+
 La CSP (in `backend/app/main.py`) vieta script e stili inline: il frontend è scritto di conseguenza, non aggiungere
 `<style>`, `style="..."` o gestori `onclick=`.
 

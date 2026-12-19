@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><style>
+@font-face{font-family:"Instrument Serif";src:url(../../frontend/fonts/instrument-serif-400.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";src:url(../../frontend/fonts/instrument-sans-var.woff2) format("woff2");font-weight:400 700}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{position:relative;background:linear-gradient(180deg,#ffd8b4 0%,#ffe9d6 45%,#fff6ee 80%,#fff 100%);color:#25242b;font-family:"Instrument Sans",sans-serif}
+.testo{position:absolute;left:80px;top:70px;width:640px}
+.marchio{margin:0 0 70px;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:0;font:400 104px/1.02 "Instrument Serif",serif;letter-spacing:-.01em}
+p.sotto{margin:34px 0 0;font-size:27px;line-height:1.45;color:#5d5c66;width:600px}
+svg{position:absolute;right:-170px;bottom:-260px;width:760px;height:760px}
+</style></head><body>
+<div class="testo">
+  <p class="marchio">Tema karmico</p>
+  <h1>Da dove vieni, verso dove vai?</h1>
+  <p class="sotto">Il tuo tema natale in chiave karmica: nodi lunari, Saturno, Chirone e la dodicesima casa.</p>
+</div>
+<svg viewBox="0 0 800 800" aria-hidden="true">
+  <defs>
+    <radialGradient id="luce" cx="38%" cy="22%" r="75%">
+      <stop offset="0" stop-color="#fff6ea"/><stop offset=".28" stop-color="#ffd3a6"/>
+      <stop offset=".62" stop-color="#ff9e6e"/><stop offset="1" stop-color="#e9674a"/>
+    </radialGradient>
+    <radialGradient id="alone">
+      <stop offset=".84" stop-color="#ffb98a" stop-opacity=".5"/><stop offset=".94" stop-color="#ffb98a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="400" cy="400" r="390" fill="url(#alone)"/>
+  <circle cx="400" cy="400" r="330" fill="url(#luce)"/>
+</svg>
+</body></html>

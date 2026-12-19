@@ -216,3 +216,19 @@ def test_limiti_separati_ricerche_e_calcoli(client):
     codes = [client.post("/api/tema", json=body, headers=h).status_code for _ in range(31)]
     assert codes[:30] == [200] * 30 and codes[30] == 429
     assert client.get("/api/citta?q=rom", headers=h).status_code == 200
+
+
+def test_icone_e_anteprima(ephe, places_db, fake_testi, monkeypatch):
+    monkeypatch.setenv("TK_FRONTEND", "1")
+    c = TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db))
+    attesi = {
+        "/anteprima.png": "image/png",
+        "/apple-touch-icon.png": "image/png",
+        "/icon.svg": "image/svg+xml",
+        "/favicon.ico": "image/vnd.microsoft.icon",
+    }
+    for percorso, tipo in attesi.items():
+        r = c.get(percorso)
+        assert r.status_code == 200 and r.headers["content-type"].startswith(tipo), percorso
+    pagina = c.get("/").text
+    assert 'property="og:image" content="https://' in pagina and 'name="twitter:card"' in pagina

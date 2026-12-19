@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tema karmico</title>
 <meta name="description" content="Calcola il tuo tema natale in chiave karmica: nodi lunari, Saturno, Plutone, Chirone e la dodicesima casa.">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ffd8b4">
+<!-- Anteprima per chi condivide il link. Il tema calcolato sta dopo il #, che non arriva mai al server:
+     l'anteprima è la stessa per tutti e non contiene dati di nascita. Se cambia il dominio, aggiorna i due indirizzi. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tema karmico">
+<meta property="og:locale" content="it_IT">
+<meta property="og:title" content="Tema karmico · Da dove vieni, verso dove vai?">
+<meta property="og:description" content="Il tuo tema natale in chiave karmica: nodi lunari, Saturno, Chirone e la dodicesima casa. Gratuito, senza registrazione.">
+<meta property="og:url" content="https://karmico.srv2158587.hstgr.cloud/">
+<meta property="og:image" content="https://karmico.srv2158587.hstgr.cloud/anteprima.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tema karmico: «Da dove vieni, verso dove vai?» accanto a un pianeta color pesca">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -107,8 +124,20 @@
     </div>
     <dl id="r-sintesi" class="sintesi"></dl>
     <ul id="r-avvisi" class="avvisi"></ul>
-    <svg id="ruota" role="img" aria-label="Ruota del tema natale" viewBox="0 0 600 600"></svg>
+    <nav class="indice" aria-labelledby="t-indice">
+      <p id="t-indice" class="indice-titolo">In questa lettura</p>
+      <ol id="r-indice"></ol>
+    </nav>
+    <figure class="figura-ruota">
+      <svg id="ruota" role="img" aria-label="Ruota del tema natale" viewBox="0 0 600 600"></svg>
+      <p id="ruota-didascalia" class="didascalia" aria-live="polite">Tocca un simbolo per sapere che cos'è.</p>
+      <figcaption>
+        <p class="legenda-titolo">Legenda</p>
+        <ul id="r-legenda" class="legenda"></ul>
+      </figcaption>
+    </figure>
     <div id="r-sezioni"></div>
+    <p class="torna"><a href="#r-titolo" id="torna-su">Torna all'inizio del tema</a></p>
   </article>
 </main>
 

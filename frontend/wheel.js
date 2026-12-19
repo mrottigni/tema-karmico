@@ -55,10 +55,44 @@
   }
 
   const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+  // Ordine della legenda: prima i tre punti delle schede in alto, poi quelli della lettura.
+  const LEGEND_ORDER = ["sole", "luna", "asc", "nodo_nord", "nodo_sud", "saturno", "plutone", "chirone", "lilith"];
 
-  function renderWheel(svg, ruota) {
+  function describe(p) {
+    const name = POINTS[p.chiave][0];
+    const sg = p.segno ? p.segno.charAt(0).toUpperCase() + p.segno.slice(1) : null;
+    let pos = sg && p.grado ? sg + " " + p.grado : fmtPos(p.lon);
+    if (Number.isInteger(p.casa) && p.casa >= 1 && p.casa <= 12) pos += " \u00B7 Casa " + ROMAN[p.casa - 1];
+    if (p.retro) pos += " \u00B7 moto retrogrado";
+    return { name, pos };
+  }
+
+  function legendItem(list, mark, markClass, name, pos, key) {
+    const li = document.createElement("li");
+    if (key) li.dataset.punto = key;
+    const m = document.createElement("span");
+    m.className = markClass;
+    m.setAttribute("aria-hidden", "true");
+    m.textContent = mark;
+    const testo = document.createElement("span");
+    const b = document.createElement("strong");
+    b.textContent = name;
+    testo.append(b);
+    if (pos) {
+      const s = document.createElement("span");
+      s.className = "pos";
+      s.textContent = pos;
+      testo.append(" ", s);
+    }
+    li.append(m, testo);
+    list.appendChild(li);
+  }
+
+  // extra (facoltativo): { legenda: <ul>, didascalia: <p> } per la legenda e per il nome del simbolo toccato.
+  function renderWheel(svg, ruota, extra) {
     svg.replaceChildren();
     if (!ruota) return;
+    const legenda = extra && extra.legenda, didascalia = extra && extra.didascalia;
     const cusps = Array.isArray(ruota.cuspidi) && ruota.cuspidi.length === 12 ? ruota.cuspidi : null;
     const asc = typeof ruota.asc === "number" ? ruota.asc : (cusps ? cusps[0] : null);
     const hasHouses = cusps !== null && asc !== null;
@@ -89,6 +123,21 @@
       const mid = start + 15;
       const t = label(SIGNS[i][1] + VS, px(mid, (R_OUT + R_SIGN) / 2), py(mid, (R_OUT + R_SIGN) / 2), 28, gold, g);
       node("title", {}, t).textContent = SIGNS[i][0];
+    }
+
+    // XII casa in evidenza: il settore tra la cuspide XII e l'Ascendente, sotto le linee
+    if (hasHouses) {
+      const a = cusps[11], b = cusps[0];
+      const big = mod(b - a) > 180 ? 1 : 0;
+      const f = (v) => v.toFixed(1);
+      const sector = node("path", {
+        d: "M" + f(px(a, R_SIGN)) + " " + f(py(a, R_SIGN)) +
+           " A" + R_SIGN + " " + R_SIGN + " 0 " + big + " 0 " + f(px(b, R_SIGN)) + " " + f(py(b, R_SIGN)) +
+           " L" + f(px(b, R_IN)) + " " + f(py(b, R_IN)) +
+           " A" + R_IN + " " + R_IN + " 0 " + big + " 1 " + f(px(a, R_IN)) + " " + f(py(a, R_IN)) + " Z",
+      }, g);
+      sector.style.fill = "var(--lavanda-forte)";
+      node("title", {}, sector).textContent = "XII casa";
     }
 
     // case
@@ -142,6 +191,20 @@
       p.level = level;
     });
 
+    // asse dei nodi: linea tratteggiata da Nodo Nord a Nodo Sud, sotto i simboli
+    const nn = pts.find((p) => p.chiave === "nodo_nord"), ns = pts.find((p) => p.chiave === "nodo_sud");
+    if (nn && ns) {
+      const ax = node("line", {
+        x1: px(nn.lon, R_SIGN - 10).toFixed(1), y1: py(nn.lon, R_SIGN - 10).toFixed(1),
+        x2: px(ns.lon, R_SIGN - 10).toFixed(1), y2: py(ns.lon, R_SIGN - 10).toFixed(1),
+      }, g);
+      ax.style.stroke = gold;
+      ax.style.strokeWidth = "1.5";
+      ax.style.strokeDasharray = "5 5";
+      ax.style.opacity = ".6";
+      node("title", {}, ax).textContent = "Asse dei nodi";
+    }
+
     pts.forEach((p) => {
       const r = POINT_RADII[p.level];
       const x = px(p.lon + p.nudge, r), y = py(p.lon + p.nudge, r);
@@ -153,14 +216,14 @@
       tick.style.stroke = gold;
       tick.style.strokeWidth = "1.5";
 
-      const grp = node("g", {}, g);
-      const [name, glyph] = POINTS[p.chiave];
+      const grp = node("g", { "data-punto": p.chiave }, g);
+      const glyph = POINTS[p.chiave][1];
+      // area di tocco invisibile ma più grande del simbolo, comoda col dito
+      const hit = node("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 22 }, grp);
+      hit.style.fill = "transparent";
       const t = label(glyph + VS, x, y, 32, ink, grp);
-      const sg = p.segno ? p.segno.charAt(0).toUpperCase() + p.segno.slice(1) : null;
-      let desc = name + " \u2014 " + (sg && p.grado ? sg + " " + p.grado : fmtPos(p.lon));
-      if (Number.isInteger(p.casa) && p.casa >= 1 && p.casa <= 12) desc += " \u00B7 Casa " + ROMAN[p.casa - 1];
-      if (p.retro) desc += " \u00B7 moto retrogrado";
-      node("title", {}, grp).textContent = desc;
+      const d = describe(p);
+      node("title", {}, grp).textContent = d.name + " \u2014 " + d.pos;
       if (p.retro) {
         const rr = label("R", x + 16, y + 12, 14, gold, grp);
         rr.style.fontWeight = "700";
@@ -168,8 +231,37 @@
       t.setAttribute("aria-hidden", "true");
     });
 
-    // descrizione accessibile
     const find = (k) => pts.find((p) => p.chiave === k);
+
+    // legenda e tocco sui simboli
+    if (legenda) {
+      legenda.replaceChildren();
+      LEGEND_ORDER.forEach((k) => {
+        if (k === "asc") {
+          if (hasHouses) legendItem(legenda, "AC", "glifo sigla", "Ascendente", fmtPos(asc));
+          return;
+        }
+        const p = find(k);
+        if (!p) return;
+        const d = describe(p);
+        legendItem(legenda, POINTS[k][1] + VS, "glifo", d.name, d.pos, k);
+      });
+      if (nn && ns) legendItem(legenda, "", "campione asse", "Asse dei nodi", "da dove vieni e verso dove vai");
+      if (hasHouses) legendItem(legenda, "", "campione dodicesima", "XII casa", "ciò che resta in ombra");
+      if (pts.some((p) => p.retro)) legendItem(legenda, "R", "glifo sigla", "Retrogrado", "il pianeta sembra tornare indietro");
+    }
+    svg.onclick = (e) => {
+      const grp = e.target.closest && e.target.closest("g[data-punto]");
+      if (!grp) return;
+      const p = find(grp.getAttribute("data-punto"));
+      if (!p) return;
+      const d = describe(p);
+      if (didascalia) didascalia.textContent = d.name + " \u2014 " + d.pos;
+      svg.querySelectorAll("g[data-punto]").forEach((n) => n.classList.toggle("scelto", n === grp));
+      if (legenda) legenda.querySelectorAll("li").forEach((li) => li.classList.toggle("scelto", li.dataset.punto === p.chiave));
+    };
+
+    // descrizione accessibile
     const bits = [];
     if (hasHouses) bits.push("Ascendente " + SIGNS[Math.floor(mod(asc) / 30) % 12][0]);
     const sole = find("sole"), luna = find("luna");
