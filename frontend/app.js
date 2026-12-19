@@ -12,6 +12,7 @@ const el = {
   avvisi: $("r-avvisi"), ruota: $("ruota"), sezioni: $("r-sezioni"), copia: $("copia"),
   stampa: $("stampa"), esito: $("copia-esito"), avanzate: document.querySelector("details.avanzate"),
   indice: $("r-indice"), legenda: $("r-legenda"), didascalia: $("ruota-didascalia"), tornaSu: $("torna-su"),
+  nuovo: $("nuovo"), tabella: $("r-posizioni"), sistema: $("r-sistema"),
 };
 const TITOLO = document.title;
 
@@ -404,8 +405,9 @@ function render(data, body) {
   const lunaApprox = !body.ora;
   [["Sole", data.sintesi.sole], ["Luna", data.sintesi.luna], ["Ascendente", data.sintesi.ascendente]].forEach(([k, v]) => {
     const box = document.createElement("div");
-    const val = v ? cap(v) + (k === "Luna" && lunaApprox ? " (approssimativa)" : "") : "non calcolabile senza ora";
-    box.append(text("dt", k), text("dd", val));
+    const dd = text("dd", v ? cap(v) : "non calcolabile senza ora");
+    if (v && k === "Luna" && lunaApprox) dd.appendChild(text("span", "approssimativa", "qualifica"));
+    box.append(text("dt", k), dd);
     el.sintesi.appendChild(box);
   });
 
@@ -416,7 +418,8 @@ function render(data, body) {
   el.legenda.replaceChildren();
   el.didascalia.textContent = DIDASCALIA;
   if (typeof window.renderWheel === "function") {
-    window.renderWheel(el.ruota, data.ruota, { legenda: el.legenda, didascalia: el.didascalia });
+    window.renderWheel(el.ruota, data.ruota,
+      { legenda: el.legenda, didascalia: el.didascalia, tabella: el.tabella, sistema: el.sistema });
   }
 
   el.sezioni.replaceChildren();
@@ -447,9 +450,21 @@ function render(data, body) {
 
 el.form.addEventListener("submit", (e) => { e.preventDefault(); closeList(); calculate(); });
 
+// Sul telefono il pulsante apre il menu di condivisione (WhatsApp, Messaggi…); sul computer copia il link.
+const condividi = typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches;
+if (condividi) el.copia.textContent = "Condividi";
+
 el.copia.addEventListener("click", async () => {
+  const url = lastBody ? location.origin + location.pathname + location.search + buildHash(lastBody) : location.href;
+  if (condividi) {
+    try {
+      await navigator.share({ title: document.title, url });
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;  // chiuso dall'utente: niente da fare
+    }
+  }
   try {
-    const url = lastBody ? location.origin + location.pathname + location.search + buildHash(lastBody) : location.href;
     await navigator.clipboard.writeText(url);
     el.esito.textContent = "Link copiato";
   } catch {
@@ -474,6 +489,13 @@ el.indice.addEventListener("click", (e) => {
   if (sec) vaiA(sec, sec.querySelector("h2"));
 });
 el.tornaSu.addEventListener("click", (e) => { e.preventDefault(); vaiA(el.risultato, el.titolo); });
+
+// Nuovo calcolo: modulo vuoto, risultato nascosto e indirizzo senza i dati del tema precedente.
+el.nuovo.addEventListener("click", () => {
+  resetState();
+  history.replaceState(null, "", location.pathname + location.search);
+  vaiA(document.getElementById("t-modulo"), el.nome);
+});
 
 loadFromHash();
 

@@ -6,12 +6,23 @@
 
 /* I nomi delle variabili sono usati anche da wheel.js: --oro e' l'accento (albicocca bruciata). */
 :root{
-  --sfondo:#fff;--carta:#fff;--testo:#25242b;--tenue:#5d5c66;
+  color-scheme:light dark;
+  --sfondo:#fff;--carta:#fff;--testo:#25242b;--tenue:#5d5c66;--su-scuro:#fff;--primario-hover:#45434f;
   --oro:#b14d24;--oro-chiaro:#ffe2c7;--pesca:#fff1e4;--lavanda:#eef0ff;--lavanda-forte:#dfe3ff;--rosa:#ffecef;
-  --bordo:#e4e1e8;--bordo-forte:#8a8696;--errore:#a4262c;
+  --bordo:#e4e1e8;--bordo-forte:#8a8696;--errore:#a4262c;--errore-sfondo:#fff0f0;
+  --cielo:linear-gradient(180deg,#ffd8b4 0%,#ffe9d6 38%,#fff6ee 70%,#fff 100%);
   --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
   --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --raggio:14px
+}
+/* Tema scuro, se il dispositivo lo chiede: cielo dopo il tramonto, stesso pianeta pesca. */
+@media (prefers-color-scheme:dark){
+  :root{
+    --sfondo:#15141b;--carta:#1d1c25;--testo:#f2eee8;--tenue:#aca8b8;--su-scuro:#15141b;--primario-hover:#ffd9bd;
+    --oro:#ffa477;--oro-chiaro:#4a2f25;--pesca:#2a2120;--lavanda:#23253b;--lavanda-forte:#343a63;--rosa:#2f2028;
+    --bordo:#33313e;--bordo-forte:#7d798e;--errore:#ff8f94;--errore-sfondo:#3a1d20;
+    --cielo:linear-gradient(180deg,#3b2a3a 0%,#2b2232 40%,#1c1a23 75%,#15141b 100%);
+  }
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -24,13 +35,13 @@ a:hover{color:var(--oro)}
 :focus-visible{outline:3px solid var(--oro);outline-offset:3px;border-radius:4px}
 /* Titoli che ricevono il fuoco dal codice (tabindex=-1): niente cornice, non sono comandi. */
 [tabindex="-1"]:focus{outline:none}
-.salta{position:absolute;left:-999px;top:0;background:var(--testo);color:#fff;padding:.5rem 1rem;z-index:10}
+.salta{position:absolute;left:-999px;top:0;background:var(--testo);color:var(--su-scuro);padding:.5rem 1rem;z-index:10}
 .salta:focus{left:0}
 .solo-lettori{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* --- Testata: orizzonte pesca e pianeta --- */
 .testata{position:relative;text-align:center;padding:1.5rem 1.25rem 2.5rem;
-  background:linear-gradient(180deg,#ffd8b4 0%,#ffe9d6 38%,#fff6ee 70%,#fff 100%)}
+  background:var(--cielo)}
 .marchio{margin:0 0 3.5rem;text-align:left;font-size:.8rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .marchio a{text-decoration:none}
 .testata h1{max-width:14ch;margin:0 auto;font-size:clamp(2.6rem,8vw,5.25rem)}
@@ -59,18 +70,18 @@ input:focus-visible{outline-offset:1px}
 .combo{position:relative}
 #citta-elenco{position:absolute;left:0;right:0;top:100%;z-index:5;margin:4px 0 0;padding:.25rem;list-style:none;background:var(--carta);border:1px solid var(--bordo-forte);border-radius:12px;max-height:16rem;overflow-y:auto;box-shadow:0 12px 32px rgba(37,36,43,.12)}
 #citta-elenco li{padding:.6rem .75rem;cursor:pointer;border-radius:8px}
-#citta-elenco li[aria-selected=true],#citta-elenco li:hover{background:var(--testo);color:#fff}
+#citta-elenco li[aria-selected=true],#citta-elenco li:hover{background:var(--testo);color:var(--su-scuro)}
 #citta-elenco li.vuoto{cursor:default;color:var(--tenue)}
 #citta-elenco li.vuoto:hover{background:none;color:var(--tenue)}
 details.avanzate{margin-bottom:1.25rem}
 details summary{cursor:pointer;font-weight:600;padding:.4rem 0}
-.errore{color:var(--errore);background:#fff0f0;border:1px solid var(--errore);padding:.65rem .85rem;border-radius:10px}
+.errore{color:var(--errore);background:var(--errore-sfondo);border:1px solid var(--errore);padding:.65rem .85rem;border-radius:10px}
 
 /* --- Pulsanti: pillole --- */
 button,.bottone{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padding:.6rem 1.35rem;min-height:2.9rem;border:1px solid var(--testo);background:var(--carta);color:var(--testo);text-decoration:none}
 button:hover,.bottone:hover{background:var(--oro-chiaro);color:var(--testo)}
-button.primario,.bottone{background:var(--testo);color:#fff}
-button.primario:hover,.bottone:hover{background:#45434f;color:#fff}
+button.primario,.bottone{background:var(--testo);color:var(--su-scuro)}
+button.primario:hover,.bottone:hover{background:var(--primario-hover);color:var(--su-scuro)}
 button.primario{width:100%}
 button:disabled{opacity:.6;cursor:wait}
 
@@ -87,6 +98,7 @@ button:disabled{opacity:.6;cursor:wait}
 .sintesi div:nth-child(3){background:var(--rosa)}
 .sintesi dt{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--tenue)}
 .sintesi dd{margin:.15rem 0 0;font-family:var(--serif);font-size:1.6rem;line-height:1.15}
+.sintesi .qualifica{display:block;margin-top:.2rem;font-family:var(--sans);font-size:.75rem;line-height:1.3;color:var(--tenue)}
 .avvisi{list-style:none;padding:0;margin:0 0 1.25rem}
 .avvisi li{background:var(--pesca);border:1px solid var(--oro-chiaro);padding:.65rem .9rem;margin-bottom:.5rem;border-radius:10px;font-size:.95rem}
 /* Indice della lettura: pillole che portano alle sezioni */
@@ -96,12 +108,11 @@ button:disabled{opacity:.6;cursor:wait}
 .indice a{display:inline-flex;align-items:center;min-height:2.4rem;padding:.35rem .95rem;border-radius:999px;background:var(--lavanda);text-decoration:none;font-size:.95rem}
 .indice a:hover{background:var(--lavanda-forte);color:var(--testo)}
 .indice ol:empty{display:none}
-.torna{margin:2.5rem 0 0;text-align:center}
 
 /* Ruota, didascalia e legenda */
 .figura-ruota{margin:2rem 0 0}
 #ruota{display:block;width:100%;max-width:36rem;height:auto;margin:0 auto;border-radius:50%;
-  background:radial-gradient(circle at 50% 50%,#fff 52%,#fff1e4 70%,rgba(255,241,228,0) 71%)}
+  background:radial-gradient(circle at 50% 50%,var(--carta) 52%,var(--pesca) 70%,transparent 71%)}
 #ruota:empty{display:none}
 #ruota g[data-punto]{cursor:pointer}
 #ruota g.scelto text{fill:var(--oro)!important}
@@ -117,6 +128,20 @@ button:disabled{opacity:.6;cursor:wait}
 .glifo,.campione{justify-self:center}
 .campione.asse{border-top:2px dashed var(--oro);opacity:.7;height:0;margin-top:.8em}
 .campione.dodicesima{background:var(--lavanda-forte);border-radius:3px}
+
+/* Tabella delle posizioni */
+.posizioni{margin:1.5rem 0 0;border:1px solid var(--bordo);border-radius:var(--raggio);padding:.35rem 1rem}
+.posizioni[open]{padding-bottom:1rem}
+.posizioni table{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+.posizioni th,.posizioni td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--bordo)}
+.posizioni thead th{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--tenue)}
+.posizioni tbody th{font-weight:600}
+.posizioni .aiuto{margin-top:.6rem}
+
+/* Fine della lettura */
+.fine{margin:3rem 0 0;text-align:center}
+.fine button.primario{width:auto;padding-inline:2rem}
+.fine .torna{margin:1rem 0 0}
 .risultato section{margin-top:2.75rem;padding-top:2rem;border-top:1px solid var(--bordo)}
 .risultato section h2{font-size:1.9rem;margin:0 0 .35rem}
 .posizione{margin:0 0 .9rem;color:var(--oro);font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
@@ -131,12 +156,30 @@ button:disabled{opacity:.6;cursor:wait}
   h2{font-size:1.8rem}
   section[aria-labelledby=t-modulo] form{padding:1.1rem}
   .risultato section h2{font-size:1.65rem}
+  /* le tre schede restano su una riga */
+  .sintesi{grid-template-columns:repeat(3,1fr);gap:.4rem}
+  .sintesi div{padding:.6rem .6rem .7rem}
+  .sintesi dt{font-size:.62rem;letter-spacing:.08em}
+  .sintesi dd{font-size:1.15rem;overflow-wrap:break-word}
+  /* ruota: simboli più grandi, sullo schermo piccolo si leggono meglio */
+  #ruota .w-punto{font-size:36px}
+  #ruota .w-segno{font-size:33px}
+  #ruota .w-casa{font-size:20px}
+  #ruota .w-retro{font-size:17px}
+  .posizioni{padding:.35rem .6rem}
+  .posizioni th,.posizioni td{padding:.4rem .3rem}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
 @media print{
+  :root{
+  --sfondo:#fff;--carta:#fff;--testo:#25242b;--tenue:#5d5c66;--su-scuro:#fff;--primario-hover:#45434f;
+  --oro:#b14d24;--oro-chiaro:#ffe2c7;--pesca:#fff1e4;--lavanda:#eef0ff;--lavanda-forte:#dfe3ff;--rosa:#ffecef;
+  --bordo:#e4e1e8;--bordo-forte:#8a8696;--errore:#a4262c;--errore-sfondo:#fff0f0;
+  --cielo:linear-gradient(180deg,#ffd8b4 0%,#ffe9d6 38%,#fff6ee 70%,#fff 100%);
+  }
   body{background:#fff;font-size:11pt}
-  .salta,.testata,#modulo,.intro,.azioni,#t-modulo,#errore,button,form,.pianeta,.indice,.didascalia,.torna{display:none!important}
+  .salta,.testata,#modulo,.intro,.azioni,#t-modulo,#errore,button,form,.pianeta,.indice,.didascalia,.fine,.posizioni{display:none!important}
   .legenda li.scelto{background:none}
   #ruota{break-inside:avoid}
   .legenda li{break-inside:avoid}
@@ -150,3 +193,7 @@ button:disabled{opacity:.6;cursor:wait}
   .risultato h2,.risultato section h2{break-after:avoid}
   a{color:inherit;text-decoration:none}
 }
+
+/* Pagina non trovata */
+.non-trovata{text-align:center;padding-top:2.5rem}
+.non-trovata .aiuto{max-width:30rem;margin:2rem auto 0}

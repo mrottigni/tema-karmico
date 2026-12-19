@@ -58,6 +58,26 @@
   // Ordine della legenda: prima i tre punti delle schede in alto, poi quelli della lettura.
   const LEGEND_ORDER = ["sole", "luna", "asc", "nodo_nord", "nodo_sud", "saturno", "plutone", "chirone", "lilith"];
 
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+
+  function signDeg(lon) {
+    const inSign = mod(lon) % 30;
+    const deg = Math.floor(inSign);
+    const min = Math.min(Math.floor((inSign - deg) * 60), 59);
+    return [SIGNS[Math.floor(mod(lon) / 30) % 12][0], deg + "\u00B0" + String(min).padStart(2, "0") + "'"];
+  }
+
+  function row(tbody, cells) {
+    const tr = document.createElement("tr");
+    cells.forEach((c, i) => {
+      const td = document.createElement(i === 0 ? "th" : "td");
+      if (i === 0) td.scope = "row";
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  }
+
   function describe(p) {
     const name = POINTS[p.chiave][0];
     const sg = p.segno ? p.segno.charAt(0).toUpperCase() + p.segno.slice(1) : null;
@@ -93,6 +113,7 @@
     svg.replaceChildren();
     if (!ruota) return;
     const legenda = extra && extra.legenda, didascalia = extra && extra.didascalia;
+    const tabella = extra && extra.tabella, sistema = extra && extra.sistema;
     const cusps = Array.isArray(ruota.cuspidi) && ruota.cuspidi.length === 12 ? ruota.cuspidi : null;
     const asc = typeof ruota.asc === "number" ? ruota.asc : (cusps ? cusps[0] : null);
     const hasHouses = cusps !== null && asc !== null;
@@ -121,7 +142,7 @@
       }, g);
       ln.style.stroke = ink;
       const mid = start + 15;
-      const t = label(SIGNS[i][1] + VS, px(mid, (R_OUT + R_SIGN) / 2), py(mid, (R_OUT + R_SIGN) / 2), 28, gold, g);
+      const t = label(SIGNS[i][1] + VS, px(mid, (R_OUT + R_SIGN) / 2), py(mid, (R_OUT + R_SIGN) / 2), 28, gold, g, { class: "w-segno" });
       node("title", {}, t).textContent = SIGNS[i][0];
     }
 
@@ -154,7 +175,7 @@
         const next = cusps[(i + 1) % 12];
         const span = mod(next - c) || 30;
         const mid = c + span / 2;
-        const num = label(String(i + 1), px(mid, R_NUM), py(mid, R_NUM), 16, soft, g);
+        const num = label(String(i + 1), px(mid, R_NUM), py(mid, R_NUM), 16, soft, g, { class: "w-casa" });
         node("title", {}, num).textContent = "Casa " + ROMAN[i];
       }
       // asse Ascendente - Discendente evidenziato con etichetta
@@ -172,10 +193,12 @@
       .filter((p) => POINTS[p.chiave] && typeof p.lon === "number")
       .map((p) => Object.assign({}, p, { lon: mod(p.lon) }))
       .sort((a, b) => a.lon - b.lon || (a.chiave < b.chiave ? -1 : 1));
-    const placed = POINT_RADII.map(() => []);
+    // Sullo schermo piccolo i simboli sono più grandi (vedi style.css): anelli più distanti tra loro.
+    const radii = window.matchMedia && window.matchMedia("(max-width: 480px)").matches ? [186, 151, 116] : POINT_RADII;
+    const placed = radii.map(() => []);
     pts.forEach((p, idx) => {
       let level = -1;
-      for (let l = 0; l < POINT_RADII.length && level < 0; l++) {
+      for (let l = 0; l < radii.length && level < 0; l++) {
         const clash = placed[l].some((q) => {
           const d = Math.abs(q.lon - p.lon);
           return Math.min(d, 360 - d) < MIN_GAP;
@@ -184,8 +207,8 @@
       }
       p.nudge = 0;
       if (level < 0) {
-        level = idx % POINT_RADII.length;
-        p.nudge = 4 * (1 + Math.floor(idx / POINT_RADII.length)); // piccolo spostamento angolare
+        level = idx % radii.length;
+        p.nudge = 4 * (1 + Math.floor(idx / radii.length)); // piccolo spostamento angolare
       }
       placed[level].push(p);
       p.level = level;
@@ -206,7 +229,7 @@
     }
 
     pts.forEach((p) => {
-      const r = POINT_RADII[p.level];
+      const r = radii[p.level];
       const x = px(p.lon + p.nudge, r), y = py(p.lon + p.nudge, r);
       // piccolo trattino sul bordo interno dello zodiaco
       const tick = node("line", {
@@ -221,11 +244,11 @@
       // area di tocco invisibile ma più grande del simbolo, comoda col dito
       const hit = node("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 22 }, grp);
       hit.style.fill = "transparent";
-      const t = label(glyph + VS, x, y, 32, ink, grp);
+      const t = label(glyph + VS, x, y, 32, ink, grp, { class: "w-punto" });
       const d = describe(p);
       node("title", {}, grp).textContent = d.name + " \u2014 " + d.pos;
       if (p.retro) {
-        const rr = label("R", x + 16, y + 12, 14, gold, grp);
+        const rr = label("R", x + 16, y + 12, 14, gold, grp, { class: "w-retro" });
         rr.style.fontWeight = "700";
       }
       t.setAttribute("aria-hidden", "true");
@@ -250,6 +273,29 @@
       if (hasHouses) legendItem(legenda, "", "campione dodicesima", "XII casa", "ciò che resta in ombra");
       if (pts.some((p) => p.retro)) legendItem(legenda, "R", "glifo sigla", "Retrogrado", "il pianeta sembra tornare indietro");
     }
+    // tabella delle posizioni, per chi vuole i gradi esatti
+    if (tabella) {
+      tabella.replaceChildren();
+      const houseOf = (p) => (Number.isInteger(p.casa) && p.casa >= 1 && p.casa <= 12 ? ROMAN[p.casa - 1] : "\u2014");
+      LEGEND_ORDER.forEach((k) => {
+        if (k === "asc") {
+          if (hasHouses) row(tabella, ["Ascendente"].concat(signDeg(asc), ["I"]));
+          return;
+        }
+        const p = find(k);
+        if (!p) return;
+        const [sg, dg] = signDeg(p.lon);
+        row(tabella, [POINTS[k][0], p.segno ? cap(p.segno) : sg, (p.grado || dg) + (p.retro ? " R" : ""), houseOf(p)]);
+      });
+      if (hasHouses) row(tabella, ["Medio Cielo"].concat(signDeg(cusps[9]), ["X"]));
+    }
+    if (sistema) {
+      const nomi = { placidus: "Placidus", porfirio: "Porfirio" };
+      sistema.textContent = hasHouses
+        ? "Case calcolate con il sistema " + (nomi[ruota.sistema] || ruota.sistema || "") + ". R indica il moto retrogrado."
+        : "Senza l'ora di nascita le case non si possono calcolare. R indica il moto retrogrado.";
+    }
+
     svg.onclick = (e) => {
       const grp = e.target.closest && e.target.closest("g[data-punto]");
       if (!grp) return;

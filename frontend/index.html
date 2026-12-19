@@ -8,7 +8,8 @@
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#ffd8b4">
+<meta name="theme-color" content="#ffd8b4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3b2a3a" media="(prefers-color-scheme: dark)">
 <!-- Anteprima per chi condivide il link. Il tema calcolato sta dopo il #, che non arriva mai al server:
      l'anteprima è la stessa per tutti e non contiene dati di nascita. Se cambia il dominio, aggiorna i due indirizzi. -->
 <meta property="og:type" content="website">
@@ -136,8 +137,20 @@
         <ul id="r-legenda" class="legenda"></ul>
       </figcaption>
     </figure>
+    <details class="posizioni">
+      <summary>Posizioni in dettaglio</summary>
+      <table>
+        <caption class="solo-lettori">Segno, grado e casa di ogni punto del tema</caption>
+        <thead><tr><th scope="col">Punto</th><th scope="col">Segno</th><th scope="col">Grado</th><th scope="col">Casa</th></tr></thead>
+        <tbody id="r-posizioni"></tbody>
+      </table>
+      <p id="r-sistema" class="aiuto"></p>
+    </details>
     <div id="r-sezioni"></div>
-    <p class="torna"><a href="#r-titolo" id="torna-su">Torna all'inizio del tema</a></p>
+    <div class="fine">
+      <button type="button" id="nuovo" class="primario">Calcola un altro tema</button>
+      <p class="torna"><a href="#r-titolo" id="torna-su">Torna all'inizio del tema</a></p>
+    </div>
   </article>
 </main>
 

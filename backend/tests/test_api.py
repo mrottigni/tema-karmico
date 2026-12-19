@@ -232,3 +232,12 @@ def test_icone_e_anteprima(ephe, places_db, fake_testi, monkeypatch):
         assert r.status_code == 200 and r.headers["content-type"].startswith(tipo), percorso
     pagina = c.get("/").text
     assert 'property="og:image" content="https://' in pagina and 'name="twitter:card"' in pagina
+
+
+def test_pagina_non_trovata(ephe, places_db, fake_testi, monkeypatch):
+    monkeypatch.setenv("TK_FRONTEND", "1")
+    c = TestClient(create_app(ephe.parent, fake_testi, cities_db=places_db))
+    r = c.get("/una/pagina/che/non/esiste")
+    assert r.status_code == 404 and r.headers["content-type"].startswith("text/html")
+    assert "Questa pagina non c'è" in r.text and "content-security-policy" in r.headers
+    assert c.get("/api/citta?q=rom").status_code == 200
