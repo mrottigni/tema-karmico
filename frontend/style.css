@@ -197,3 +197,14 @@ button:disabled{opacity:.6;cursor:wait}
 /* Pagina non trovata */
 .non-trovata{text-align:center;padding-top:2.5rem}
 .non-trovata .aiuto{max-width:30rem;margin:2rem auto 0}
+
+/* Pagine di approfondimento (generate da backend/scripts/build_pagine.py) e elenco degli approfondimenti */
+.approfondimento .apertura{font-size:1.2rem;line-height:1.6;margin-top:2.5rem}
+.approfondimento .invito{margin:1.75rem 0 0}
+.approfondimento .indice{margin:2rem 0 0}
+.approfondimento h3{font-size:1.65rem;margin:2.5rem 0 .5rem;scroll-margin-top:1rem}
+.approfondimento .nota{margin-top:3rem}
+.altri ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.45rem}
+.altri a{display:inline-flex;align-items:center;min-height:2.4rem;padding:.35rem .95rem;border-radius:999px;background:var(--pesca);border:1px solid var(--oro-chiaro);text-decoration:none;font-size:.95rem}
+.altri a:hover{background:var(--oro-chiaro);color:var(--testo)}
+@media print{.altri,.approfondimento .invito,.approfondimento .indice{display:none!important}}

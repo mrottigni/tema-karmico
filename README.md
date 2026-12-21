@@ -45,6 +45,14 @@ Le interpretazioni stanno in `backend/testi/*.json`. Dopo ogni modifica:
 bash dev/run.sh pytest backend/tests/test_testi.py
 ```
 
+Gli stessi testi formano le pagine di approfondimento (`frontend/nodo-nord/`, `frontend/saturno/`, ...) e
+`frontend/sitemap.xml`, file statici pensati per i motori di ricerca. Dopo ogni modifica ai testi rigenerali
+(`test_pagine.py` fallisce se non corrispondono più):
+
+```bash
+python backend/scripts/build_pagine.py
+```
+
 `backend/tests/test_reference.py` confronta l'app con calcoli indipendenti da Meeus, *Astronomical Algorithms*
 (Sole, Luna, Nodo vero, Lilith media, Ascendente, MC; tolleranze 0,1° e 0,2° per l'Ascendente). Viene saltato se
 mancano database città ed effemeridi.
