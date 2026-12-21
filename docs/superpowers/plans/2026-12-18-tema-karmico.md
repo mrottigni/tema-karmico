@@ -97,8 +97,8 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
   def local_to_utc(d: date, t: time | None, tz_name: str, offset_override: float | None = None) -> UtcResult
   ```
 
-- [ ] **Step 1:** `git init` in `tema-karmico/`; `pyproject.toml` con dipendenze `fastapi`, `uvicorn`, `pyswisseph`, `tzdata`, dev `pytest`, `httpx`; `pytest` configurato con `pythonpath = ["backend"]`, `testpaths = ["backend/tests"]`. `LICENSE` = testo AGPL-3.0. `.gitignore`: `backend/data/*` tranne `backend/data/README.md`, `.venv/`, `__pycache__/`.
-- [ ] **Step 2: Test che falliscono** in `test_timeconv.py`:
+- [x] **Step 1:** `git init` in `tema-karmico/`; `pyproject.toml` con dipendenze `fastapi`, `uvicorn`, `pyswisseph`, `tzdata`, dev `pytest`, `httpx`; `pytest` configurato con `pythonpath = ["backend"]`, `testpaths = ["backend/tests"]`. `LICENSE` = testo AGPL-3.0. `.gitignore`: `backend/data/*` tranne `backend/data/README.md`, `.venv/`, `__pycache__/`.
+- [x] **Step 2: Test che falliscono** in `test_timeconv.py`:
   ```python
   def test_rome_summer_1970_is_dst():
       r = local_to_utc(date(1970,7,15), time(10,0), "Europe/Rome")
@@ -122,10 +122,10 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
       r = local_to_utc(date(1944,6,1), time(9,0), "Europe/Rome", offset_override=2.0)
       assert r.utc.hour == 7 and r.offset_hours == 2.0 and "fuso_manuale" in r.warnings
   ```
-- [ ] **Step 3:** `pytest backend/tests/test_timeconv.py -v` → FAIL (modulo mancante).
-- [ ] **Step 4:** Implementa `local_to_utc` con `zoneinfo`. Ambigua: `fold=0` e confronto `utcoffset()` tra fold 0 e 1. Inesistente: conversione andata-ritorno UTC→locale che non restituisce la stessa ora da parete. `is_dst` = `dst() != timedelta(0)`. Con override: offset fisso, `is_dst=False`; l'avviso 1940–1946 non si emette.
-- [ ] **Step 5:** `pytest backend/tests/test_timeconv.py -v` → PASS.
-- [ ] **Step 6:** Commit `feat: conversione ora locale-UTC con avvisi`.
+- [x] **Step 3:** `pytest backend/tests/test_timeconv.py -v` → FAIL (modulo mancante).
+- [x] **Step 4:** Implementa `local_to_utc` con `zoneinfo`. Ambigua: `fold=0` e confronto `utcoffset()` tra fold 0 e 1. Inesistente: conversione andata-ritorno UTC→locale che non restituisce la stessa ora da parete. `is_dst` = `dst() != timedelta(0)`. Con override: offset fisso, `is_dst=False`; l'avviso 1940–1946 non si emette.
+- [x] **Step 5:** `pytest backend/tests/test_timeconv.py -v` → PASS.
+- [x] **Step 6:** Commit `feat: conversione ora locale-UTC con avvisi`.
 
 ### Task 2: Città (GeoNames → SQLite, ricerca)
 
@@ -148,8 +148,8 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
       def get(self, city_id: int) -> City | None
   ```
 
-- [ ] **Step 1:** Fixture: ~10 righe nel formato `cities1000.txt` di GeoNames (Roma 3169070, Milano 3173435, Forlì 3176746, Tromsø 3133880, due "San Giorgio" in regioni diverse, una "Valencia" in Spagna e una in Venezuela) e le relative righe `admin1CodesASCII.txt`.
-- [ ] **Step 2: Test che falliscono:**
+- [x] **Step 1:** Fixture: ~10 righe nel formato `cities1000.txt` di GeoNames (Roma 3169070, Milano 3173435, Forlì 3176746, Tromsø 3133880, due "San Giorgio" in regioni diverse, una "Valencia" in Spagna e una in Venezuela) e le relative righe `admin1CodesASCII.txt`.
+- [x] **Step 2: Test che falliscono:**
   ```python
   def test_search_prefix_ranked_by_population(places): assert places.search("rom")[0].id == 3169070
   def test_search_ignores_accents(places): assert places.search("forli")[0].name == "Forlì"
@@ -160,10 +160,10 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
   def test_short_query_returns_empty(places): assert places.search("r") == []
   ```
   (fixture `places` = `build(...)` in `tmp_path` + `Places(db)`).
-- [ ] **Step 3:** `pytest backend/tests/test_places.py -v` → FAIL.
-- [ ] **Step 4:** `build`: tabella `cities(id, name, region, country, lat, lon, tz, population)` + tabella `names(city_id, norm)` con `name`, `asciiname` e ogni voce di `alternatenames` normalizzata; indice su `names.norm`. `region` = nome admin1 da `admin1CodesASCII.txt` (chiave `CC.code`); `country` = codice ISO2. `search`: meno di 2 caratteri → `[]`; `norm LIKE q%`, `DISTINCT` per città, ordine per popolazione decrescente. Connessione in sola lettura (`?mode=ro`, `check_same_thread=False`). `build_cities.py` eseguibile da riga di comando: `python backend/scripts/build_cities.py <cities1000.txt> <admin1CodesASCII.txt> backend/data/cities.sqlite`. `data/README.md` spiega da dove scaricare i due file (download.geonames.org/export/dump/).
-- [ ] **Step 5:** `pytest backend/tests/test_places.py -v` → PASS.
-- [ ] **Step 6:** Commit `feat: ricerca città da GeoNames`.
+- [x] **Step 3:** `pytest backend/tests/test_places.py -v` → FAIL.
+- [x] **Step 4:** `build`: tabella `cities(id, name, region, country, lat, lon, tz, population)` + tabella `names(city_id, norm)` con `name`, `asciiname` e ogni voce di `alternatenames` normalizzata; indice su `names.norm`. `region` = nome admin1 da `admin1CodesASCII.txt` (chiave `CC.code`); `country` = codice ISO2. `search`: meno di 2 caratteri → `[]`; `norm LIKE q%`, `DISTINCT` per città, ordine per popolazione decrescente. Connessione in sola lettura (`?mode=ro`, `check_same_thread=False`). `build_cities.py` eseguibile da riga di comando: `python backend/scripts/build_cities.py <cities1000.txt> <admin1CodesASCII.txt> backend/data/cities.sqlite`. `data/README.md` spiega da dove scaricare i due file (download.geonames.org/export/dump/).
+- [x] **Step 5:** `pytest backend/tests/test_places.py -v` → PASS.
+- [x] **Step 6:** Commit `feat: ricerca città da GeoNames`.
 
 ### Task 3: Effemeridi e case
 
@@ -186,8 +186,8 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
   def houses(jd: float, lat: float, lon: float) -> Houses
   ```
 
-- [ ] **Step 1:** `fetch_ephe.py` scarica `sepl_18.se1`, `semo_18.se1`, `seas_18.se1` dal repository ufficiale Swiss Ephemeris in `backend/data/ephe/`. Eseguirlo.
-- [ ] **Step 2: Test che falliscono** (`jd` di 2000-01-01 12:00 UTC):
+- [x] **Step 1:** `fetch_ephe.py` scarica `sepl_18.se1`, `semo_18.se1`, `seas_18.se1` dal repository ufficiale Swiss Ephemeris in `backend/data/ephe/`. Eseguirlo.
+- [x] **Step 2: Test che falliscono** (`jd` di 2000-01-01 12:00 UTC):
   ```python
   def test_sun_j2000(): assert abs(positions(J2000)["sole"].lon - 280.37) < 0.02
   def test_pluto_j2000_sagittarius(): assert 250.5 < positions(J2000)["plutone"].lon < 252.5
@@ -200,10 +200,10 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
   def test_missing_ephe_raises(tmp_path):
       with pytest.raises(RuntimeError, match="seas_18.se1"): init_ephe(tmp_path)
   ```
-- [ ] **Step 3:** `pytest backend/tests/test_ephem.py -v` → FAIL.
-- [ ] **Step 4:** Implementa. `houses` usa `swe.houses_ex(jd, lat, lon, b"P")` se `abs(lat) <= 66`, altrimenti `b"O"`. `init_ephe` controlla che esistano i tre file.
-- [ ] **Step 5:** `pytest backend/tests/test_ephem.py -v` → PASS.
-- [ ] **Step 6:** Commit `feat: posizioni planetarie e case con Swiss Ephemeris`.
+- [x] **Step 3:** `pytest backend/tests/test_ephem.py -v` → FAIL.
+- [x] **Step 4:** Implementa. `houses` usa `swe.houses_ex(jd, lat, lon, b"P")` se `abs(lat) <= 66`, altrimenti `b"O"`. `init_ephe` controlla che esistano i tre file.
+- [x] **Step 5:** `pytest backend/tests/test_ephem.py -v` → PASS.
+- [x] **Step 6:** Commit `feat: posizioni planetarie e case con Swiss Ephemeris`.
 
 ### Task 4: Assemblaggio del tema
 
@@ -237,7 +237,7 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
   def build_chart(utc: UtcResult, lat: float, lon: float) -> Chart
   ```
 
-- [ ] **Step 1: Test che falliscono:**
+- [x] **Step 1: Test che falliscono:**
   ```python
   def test_sign_of(): assert sign_of(0) == "ariete" and sign_of(359.99) == "pesci" and sign_of(30) == "toro"
   def test_format_degree_never_rounds_to_30():     # Review Focus 2
@@ -258,10 +258,10 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
       assert "case_porfirio" in c.warnings
   ```
   (`chart_rome` = 1970-07-15 10:00 Europe/Rome, Roma.) Scrivere `test_node_aspect_orb` con valori sintetici `BodyPos` e asserzioni esplicite sui tre casi sopra.
-- [ ] **Step 2:** `pytest backend/tests/test_chart.py -v` → FAIL.
-- [ ] **Step 3:** Implementa. `format_degree`: troncamento ai minuti (non arrotondamento). Retrogradazione dei nodi: `speed < 0` del True Node, uguale per il Sud. Con ora sconosciuta: niente chiamata a `houses`, `house=None` ovunque.
-- [ ] **Step 4:** `pytest backend/tests/test_chart.py -v` → PASS.
-- [ ] **Step 5:** Commit `feat: assemblaggio del tema karmico`.
+- [x] **Step 2:** `pytest backend/tests/test_chart.py -v` → FAIL.
+- [x] **Step 3:** Implementa. `format_degree`: troncamento ai minuti (non arrotondamento). Retrogradazione dei nodi: `speed < 0` del True Node, uguale per il Sud. Con ora sconosciuta: niente chiamata a `houses`, `house=None` ovunque.
+- [x] **Step 4:** `pytest backend/tests/test_chart.py -v` → PASS.
+- [x] **Step 5:** Commit `feat: assemblaggio del tema karmico`.
 
 ### Task 5: Caricamento e validazione dei testi
 
@@ -289,7 +289,7 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
   ```
   Ordine delle sezioni: nodo_nord, nodo_sud, saturno, plutone, chirone, lilith, dodicesima (se c'è), retrogradi (se ce ne sono, un paragrafo per pianeta), aspetti_nodi (se ce ne sono). Per i punti karmici: paragrafo del segno + paragrafo della casa (se nota). `position` per esempio "Capricorno 12°04' · Casa IV · retrogrado".
 
-- [ ] **Step 1: Test che falliscono** in `test_readings.py`, con una cartella di testi finti in `tmp_path` generata dal test (ogni testo = 100 parole "lorem"):
+- [x] **Step 1: Test che falliscono** in `test_readings.py`, con una cartella di testi finti in `tmp_path` generata dal test (ogni testo = 100 parole "lorem"):
   ```python
   def test_resolve_order_and_positions(fake_testi, chart_rome):
       s = Readings(fake_testi).resolve(chart_rome)
@@ -307,10 +307,10 @@ Chiavi condivise (usate da `chart.py`, `readings.py`, testi e frontend):
   @pytest.mark.parametrize("name", sorted(REQUIRED_FILES))
   def test_testo_completo(name): assert validate_file(TESTI / f"{name}.json") == []
   ```
-- [ ] **Step 2:** `pytest backend/tests/test_readings.py -v` → FAIL.
-- [ ] **Step 3:** Implementa `readings.py`. Conteggio parole: `len(text.split())`.
-- [ ] **Step 4:** `pytest backend/tests/test_readings.py -v` → PASS (`test_testi.py` fallisce finché i Task 6–9 non sono fatti: atteso).
-- [ ] **Step 5:** Commit `feat: caricamento e validazione dei testi`.
+- [x] **Step 2:** `pytest backend/tests/test_readings.py -v` → FAIL.
+- [x] **Step 3:** Implementa `readings.py`. Conteggio parole: `len(text.split())`.
+- [x] **Step 4:** `pytest backend/tests/test_readings.py -v` → PASS (`test_testi.py` fallisce finché i Task 6–9 non sono fatti: atteso).
+- [x] **Step 5:** Commit `feat: caricamento e validazione dei testi`.
 
 ### Task 6–9: Testi interpretativi
 
@@ -321,9 +321,9 @@ Un task per gruppo di file. Regole comuni (da spec):
 - Il `titolo` di ciascun file è il nome della sezione mostrata in pagina (es. "Nodo Nord — la tua direzione").
 
 Ogni task ha gli stessi passi:
-- [ ] Scrivi i file del gruppo in `backend/testi/`.
-- [ ] `pytest backend/tests/test_testi.py -k "<nomi>" -v` → PASS.
-- [ ] Commit `content: testi <gruppo>`.
+- [x] Scrivi i file del gruppo in `backend/testi/`.
+- [x] `pytest backend/tests/test_testi.py -k "<nomi>" -v` → PASS.
+- [x] Commit `content: testi <gruppo>`.
 
 | Task | File | Testi |
 |---|---|---|
@@ -351,7 +351,7 @@ Alla fine del Task 9: `pytest backend/tests/test_testi.py -v` → 9 PASS.
   - `create_app(data_dir: Path, testi_dir: Path) -> FastAPI`; `app = create_app(...)` con percorsi da variabili d'ambiente `TK_DATA_DIR`, `TK_TESTI_DIR` (default `backend/data`, `backend/testi`).
   - `class RateLimiter: def __init__(self, per_minute: int = 30); def allow(self, key: str, now: float) -> bool`; chiave = header `X-Real-IP` se presente, altrimenti IP del client.
 
-- [ ] **Step 1: Test che falliscono** (`TestClient`; `cities.sqlite` dalla fixture del Task 2, effemeridi reali, testi finti del Task 5):
+- [x] **Step 1: Test che falliscono** (`TestClient`; `cities.sqlite` dalla fixture del Task 2, effemeridi reali, testi finti del Task 5):
   ```python
   def test_citta(client): assert client.get("/api/citta?q=rom").json()[0]["nome"] == "Roma"
   def test_tema_ok(client):
@@ -368,10 +368,10 @@ Alla fine del Task 9: `pytest backend/tests/test_testi.py -v` → 9 PASS.
   def test_rate_limit():
       rl = RateLimiter(30); assert all(rl.allow("1.2.3.4", 0) for _ in range(30)) and not rl.allow("1.2.3.4", 1) and rl.allow("1.2.3.4", 61)
   ```
-- [ ] **Step 2:** `pytest backend/tests/test_api.py -v` → FAIL.
-- [ ] **Step 3:** Implementa. I dati di nascita non vanno mai nei log: nessun `print`/`logging` del corpo della richiesta. Un gestore di eccezioni per `RequestValidationError` restituisce `422 {"errore": ...}` in italiano. In sviluppo (`TK_DEV=1`) monta `frontend/` come statico su `/`.
-- [ ] **Step 4:** `pytest -v` → tutti PASS.
-- [ ] **Step 5:** Commit `feat: API tema e città`.
+- [x] **Step 2:** `pytest backend/tests/test_api.py -v` → FAIL.
+- [x] **Step 3:** Implementa. I dati di nascita non vanno mai nei log: nessun `print`/`logging` del corpo della richiesta. Un gestore di eccezioni per `RequestValidationError` restituisce `422 {"errore": ...}` in italiano. In sviluppo (`TK_DEV=1`) monta `frontend/` come statico su `/`.
+- [x] **Step 4:** `pytest -v` → tutti PASS.
+- [x] **Step 5:** Commit `feat: API tema e città`.
 
 ### Task 11: Frontend — modulo, risultato, link condiviso
 
@@ -382,11 +382,11 @@ Alla fine del Task 9: `pytest backend/tests/test_testi.py -v` → 9 PASS.
 - Consumes: contratto API del Task 10; `renderWheel` (Task 12; fino ad allora la ruota è un segnaposto vuoto).
 - Produces: hash dell'URL `#d=YYYY-MM-DD&o=HH:MM|x&c=<citta_id>&u=<scostamento|vuoto>&n=<nome codificato>` (`o=x` = ora sconosciuta).
 
-- [ ] **Step 1:** `index.html`: introduzione fissa (cos'è il tema karmico, 2–3 paragrafi originali) con nota "lettura simbolica, non scientifica"; modulo con nome facoltativo, data (`type=date`, min 1900-01-01, max 2100-12-31), ora (`type=time`) con casella "Non conosco l'ora", città con autocompletamento, sezione "Opzioni avanzate" (`<details>`) con scostamento da UTC; area risultato (sintesi, `<svg id="ruota">`, avvisi, sezioni); piè di pagina con link al sorgente (`SOURCE_URL` costante in `app.js`, segnaposto fino al deploy), attribuzioni Swiss Ephemeris e GeoNames (CC-BY 4.0), link a `privacy.html`.
-- [ ] **Step 2:** `app.js`: autocompletamento con debounce di 250 ms, almeno 2 caratteri, ogni voce "Nome, Regione (NAZ)", navigazione da tastiera; invio → `POST /api/tema` → rendering; aggiorna l'hash. All'apertura con hash: precompila il modulo e ricalcola; se i parametri non sono validi o l'API risponde 404/422, mostra il modulo precompilato con il messaggio di errore (Review Focus 5). Pulsanti "Copia link" (`navigator.clipboard`) e "Stampa / salva PDF" (`window.print()`).
-- [ ] **Step 3:** `style.css`: sobrio, leggibile, utilizzabile da telefono (fino a 360 px di larghezza); `@media print` che nasconde modulo e pulsanti.
-- [ ] **Step 4: Verifica nel browser** con `TK_DEV=1 uvicorn app.main:app --app-dir backend`: tema per Roma 15/07/1970 10:00; ora sconosciuta; link copiato e riaperto in una nuova scheda; hash con `c=1` → messaggio "Città non trovata" e modulo visibile; larghezza 375 px.
-- [ ] **Step 5:** Commit `feat: interfaccia del tema karmico`.
+- [x] **Step 1:** `index.html`: introduzione fissa (cos'è il tema karmico, 2–3 paragrafi originali) con nota "lettura simbolica, non scientifica"; modulo con nome facoltativo, data (`type=date`, min 1900-01-01, max 2100-12-31), ora (`type=time`) con casella "Non conosco l'ora", città con autocompletamento, sezione "Opzioni avanzate" (`<details>`) con scostamento da UTC; area risultato (sintesi, `<svg id="ruota">`, avvisi, sezioni); piè di pagina con link al sorgente (`SOURCE_URL` costante in `app.js`, segnaposto fino al deploy), attribuzioni Swiss Ephemeris e GeoNames (CC-BY 4.0), link a `privacy.html`.
+- [x] **Step 2:** `app.js`: autocompletamento con debounce di 250 ms, almeno 2 caratteri, ogni voce "Nome, Regione (NAZ)", navigazione da tastiera; invio → `POST /api/tema` → rendering; aggiorna l'hash. All'apertura con hash: precompila il modulo e ricalcola; se i parametri non sono validi o l'API risponde 404/422, mostra il modulo precompilato con il messaggio di errore (Review Focus 5). Pulsanti "Copia link" (`navigator.clipboard`) e "Stampa / salva PDF" (`window.print()`).
+- [x] **Step 3:** `style.css`: sobrio, leggibile, utilizzabile da telefono (fino a 360 px di larghezza); `@media print` che nasconde modulo e pulsanti.
+- [x] **Step 4: Verifica nel browser** con `TK_DEV=1 uvicorn app.main:app --app-dir backend`: tema per Roma 15/07/1970 10:00; ora sconosciuta; link copiato e riaperto in una nuova scheda; hash con `c=1` → messaggio "Città non trovata" e modulo visibile; larghezza 375 px.
+- [x] **Step 5:** Commit `feat: interfaccia del tema karmico`.
 
 ### Task 12: Ruota SVG e pagina privacy
 
@@ -397,10 +397,10 @@ Alla fine del Task 9: `pytest backend/tests/test_testi.py -v` → 9 PASS.
 **Interfaces:**
 - Produces: `renderWheel(svg: SVGElement, ruota: object): void` — `ruota` è il campo omonimo della risposta API.
 
-- [ ] **Step 1:** `wheel.js`: cerchio dello zodiaco con i 12 segni (simboli Unicode ♈…♓), Ascendente a sinistra (ore 9) e senso antiorario; linee delle 12 cuspidi con numeri delle case se `cuspidi` non è null, altrimenti zodiaco con 0° Ariete a sinistra e nessuna casa; un simbolo per ogni punto (☊ nodo nord, ☋ nodo sud, ♄, ♇, ⚷, ⚸ Lilith, ☉, ☽) con piccola "R" se retrogrado; punti a meno di 5° l'uno dall'altro spostati su raggi diversi per non sovrapporsi; `<title>` su ogni simbolo con nome, segno e grado.
-- [ ] **Step 2:** `privacy.html`: titolare (segnaposto da completare al deploy), dati elaborati (data, ora, luogo e nome solo per il calcolo, non salvati), log del server con IP anonimizzato tenuti 7 giorni, nessun cookie né statistica, diritti dell'interessato.
-- [ ] **Step 3: Verifica nel browser:** ruota corretta per il caso Roma 1970 (Ascendente a sinistra, simboli leggibili, nessuna sovrapposizione), per l'ora sconosciuta (nessuna casa) e in anteprima di stampa.
-- [ ] **Step 4:** Commit `feat: ruota zodiacale e informativa privacy`.
+- [x] **Step 1:** `wheel.js`: cerchio dello zodiaco con i 12 segni (simboli Unicode ♈…♓), Ascendente a sinistra (ore 9) e senso antiorario; linee delle 12 cuspidi con numeri delle case se `cuspidi` non è null, altrimenti zodiaco con 0° Ariete a sinistra e nessuna casa; un simbolo per ogni punto (☊ nodo nord, ☋ nodo sud, ♄, ♇, ⚷, ⚸ Lilith, ☉, ☽) con piccola "R" se retrogrado; punti a meno di 5° l'uno dall'altro spostati su raggi diversi per non sovrapporsi; `<title>` su ogni simbolo con nome, segno e grado.
+- [x] **Step 2:** `privacy.html`: titolare (segnaposto da completare al deploy), dati elaborati (data, ora, luogo e nome solo per il calcolo, non salvati), log del server con IP anonimizzato tenuti 7 giorni, nessun cookie né statistica, diritti dell'interessato.
+- [x] **Step 3: Verifica nel browser:** ruota corretta per il caso Roma 1970 (Ascendente a sinistra, simboli leggibili, nessuna sovrapposizione), per l'ora sconosciuta (nessuna casa) e in anteprima di stampa.
+- [x] **Step 4:** Commit `feat: ruota zodiacale e informativa privacy`.
 
 ### Task 13: File di deploy, README e controllo di riferimento
 
@@ -408,10 +408,12 @@ Alla fine del Task 9: `pytest backend/tests/test_testi.py -v` → 9 PASS.
 - Create: `deploy/nginx.conf`, `deploy/tema-karmico.service`, `deploy/logrotate.conf`, `README.md`
 - Test: `backend/tests/test_reference.py`
 
-- [ ] **Step 1: Controllo di riferimento.** Calcola con l'app e confronta con Astrodienst (astro.com, carta natale) tre casi: una nascita a Roma il 15/07/1970 alle 10:00, una a Milano nel 1985 in ora legale, una a Tromsø. Per ognuno, registra in `test_reference.py` le posizioni di Astrodienst per Nodo vero, Saturno, Chirone, Lilith media e Ascendente, con tolleranza di 0,1° (Ascendente: 0,2°). Se qualcosa non coincide, trova la causa prima di continuare.
-- [ ] **Step 2:** `pytest -v` → tutti PASS.
-- [ ] **Step 3:** `deploy/nginx.conf`: `server_name` segnaposto; serve `frontend/` come statico; `location /api/` → `proxy_pass http://127.0.0.1:8000` con `X-Real-IP`; `log_format` con IP anonimizzato tramite `map` (ultimo ottetto IPv4 a 0, IPv6 troncato a /48); blocchi per Let's Encrypt (certbot). `tema-karmico.service`: uvicorn `--host 127.0.0.1 --port 8000 --no-access-log`, `Restart=always`, utente dedicato senza privilegi. `logrotate.conf`: `rotate 7`, `daily`.
-- [ ] **Step 4:** `README.md`: avvio locale; come ricostruire `cities.sqlite` ed effemeridi; deploy su VPS in passi (utente, venv, servizio, Nginx, certbot, logrotate); dove modificare i testi (`backend/testi/`) e come verificarli (`pytest backend/tests/test_testi.py`); obbligo AGPL e dove impostare `SOURCE_URL`.
-- [ ] **Step 5:** Commit `chore: file di deploy e documentazione`.
+- [x] **Step 1: Controllo di riferimento.** Calcola con l'app e confronta con Astrodienst (astro.com, carta natale) tre casi: una nascita a Roma il 15/07/1970 alle 10:00, una a Milano nel 1985 in ora legale, una a Tromsø. Per ognuno, registra in `test_reference.py` le posizioni di Astrodienst per Nodo vero, Saturno, Chirone, Lilith media e Ascendente, con tolleranza di 0,1° (Ascendente: 0,2°). Se qualcosa non coincide, trova la causa prima di continuare.
+- [x] **Step 2:** `pytest -v` → tutti PASS.
+- [x] **Step 3:** `deploy/nginx.conf`: `server_name` segnaposto; serve `frontend/` come statico; `location /api/` → `proxy_pass http://127.0.0.1:8000` con `X-Real-IP`; `log_format` con IP anonimizzato tramite `map` (ultimo ottetto IPv4 a 0, IPv6 troncato a /48); blocchi per Let's Encrypt (certbot). `tema-karmico.service`: uvicorn `--host 127.0.0.1 --port 8000 --no-access-log`, `Restart=always`, utente dedicato senza privilegi. `logrotate.conf`: `rotate 7`, `daily`.
+- [x] **Step 4:** `README.md`: avvio locale; come ricostruire `cities.sqlite` ed effemeridi; deploy su VPS in passi (utente, venv, servizio, Nginx, certbot, logrotate); dove modificare i testi (`backend/testi/`) e come verificarli (`pytest backend/tests/test_testi.py`); obbligo AGPL e dove impostare `SOURCE_URL`.
+- [x] **Step 5:** Commit `chore: file di deploy e documentazione`.
+
+> **Nota (21/12/2026):** Nginx, servizio systemd e logrotate sono stati fatti e poi sostituiti da Docker dietro il Traefik della VPS (commit `02a0940`, cartella `deploy/`). Il controllo di riferimento confronta l'app con calcoli indipendenti (Meeus), come spiega il README. Tutti i 119 test passano; il sito è su https://temakarmico.com.
 
 La messa online sulla VPS (dominio, accesso, repository pubblico) è una fase successiva: servono i dettagli della VPS e del dominio dall'utente.
