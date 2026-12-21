@@ -33,6 +33,17 @@ services:
       - traefik.http.routers.karmico.tls.certresolver=${TRAEFIK_RISOLUTORE:?manca il risolutore dei certificati}
       - traefik.http.services.karmico.loadbalancer.server.port=8000
       - traefik.http.routers.karmico.middlewares=karmico-hsts,karmico-limite,karmico-corpo
+      # Gli altri nomi (il www e il vecchio indirizzo) rimandano per sempre all'indirizzo principale,
+      # con lo stesso percorso. La parte dopo il # (i dati del tema) la conserva il browser.
+      - traefik.http.routers.karmico-rimando.rule=Host(`${TEMA_HOST_WWW:?manca il nome con www}`) || Host(`${TEMA_HOST_VECCHIO:?manca il vecchio indirizzo}`)
+      - traefik.http.routers.karmico-rimando.entrypoints=${TRAEFIK_INGRESSO_HTTPS}
+      - traefik.http.routers.karmico-rimando.tls=true
+      - traefik.http.routers.karmico-rimando.tls.certresolver=${TRAEFIK_RISOLUTORE}
+      - traefik.http.routers.karmico-rimando.service=karmico
+      - traefik.http.routers.karmico-rimando.middlewares=karmico-hsts,karmico-verso-principale
+      - traefik.http.middlewares.karmico-verso-principale.redirectregex.regex=^https?://[^/]+/?(.*)
+      - traefik.http.middlewares.karmico-verso-principale.redirectregex.replacement=https://${TEMA_HOST}/$${1}
+      - traefik.http.middlewares.karmico-verso-principale.redirectregex.permanent=true
       # Il browser deve usare sempre https per questo indirizzo.
       - traefik.http.middlewares.karmico-hsts.headers.stsSeconds=31536000
       # Seconda linea di difesa (l'app ha il proprio limite, 30 calcoli al minuto per IP): larga.

@@ -83,7 +83,7 @@ Git Bash scrive ` *nome` e non coinciderebbe con quella calcolata su Linux.)
    docker inspect -f '{{.HostConfig.NetworkMode}}' "$T"                     # atteso: host
    docker inspect -f '{{json .Args}} {{json .Config.Cmd}} {{json .Config.Env}}' "$T" | grep -ioE 'accesslog[^,"]*|log[._]level[^,"]*' || echo "niente accesslog ne' livello di log impostati"
    docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "$T"            # file di configurazione montati
-   getent hosts karmico.srv2158587.hstgr.cloud                              # atteso: l'IP della VPS
+   getent hosts temakarmico.com                                             # atteso: l'IP della VPS
    ```
    Se tra i file montati c'è una configurazione di Traefik (`traefik.yml`, `traefik.toml`), cerca lì `accessLog` e
    `level`. Se la rete non è `host`, se il registro degli accessi è attivo o il livello è `DEBUG`, fermati: va deciso
@@ -99,15 +99,16 @@ Git Bash scrive ` *nome` e non coinciderebbe con quella calcolata su Linux.)
    mkdir -p /docker/tema-karmico && cp docker-compose.yml /docker/tema-karmico/
    cp .env.esempio /docker/tema-karmico/.env && nano /docker/tema-karmico/.env
    ```
-   In `.env`: `TEMA_VERSIONE=20261218`, `TEMA_HOST=karmico.srv2158587.hstgr.cloud`, e i valori di
+   In `.env`: `TEMA_VERSIONE=20261218`, `TEMA_HOST=temakarmico.com`, `TEMA_HOST_WWW=www.temakarmico.com`,
+   `TEMA_HOST_VECCHIO=karmico.srv2158587.hstgr.cloud` (i due nomi che rimandano a quello principale), e i valori di
    `TRAEFIK_INGRESSO_HTTPS` e `TRAEFIK_RISOLUTORE` presi dagli argomenti di Traefik annotati al passo 1
    (`--entrypoints.<nome>.address=:443` e `--certificatesresolvers.<nome>...`; sulla VPS attuale: `websecure` e
    `letsencrypt`).
 4. Avvio e verifica:
    ```bash
    cd /docker/tema-karmico && docker compose up -d && sleep 70 && docker compose ps   # atteso: (healthy)
-   curl -sI https://karmico.srv2158587.hstgr.cloud/ | grep -iE '^HTTP|strict-transport|content-security'
-   curl -sI http://karmico.srv2158587.hstgr.cloud/ | head -1       # atteso: un rimando (301/302/308) verso https
+   curl -sI https://temakarmico.com/ | grep -iE '^HTTP|strict-transport|content-security'
+   curl -sI http://temakarmico.com/ | head -1       # atteso: un rimando (301/302/308) verso https
    ```
    Il primo certificato può richiedere un minuto. Poi apri il sito nel browser e fai un calcolo. Se l'indirizzo
    `http://` risponde 404 invece di rimandare a https, Traefik non ha il rimando generale: va aggiunto (decisione da
