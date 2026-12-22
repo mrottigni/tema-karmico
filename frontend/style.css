@@ -138,6 +138,13 @@ button:disabled{opacity:.6;cursor:wait}
 .posizioni tbody th{font-weight:600}
 .posizioni .aiuto{margin-top:.6rem}
 
+/* Immagine da condividere */
+.risultato .condivisione{display:grid;grid-template-columns:minmax(0,14rem) 1fr;gap:1.75rem;align-items:center}
+.risultato .condivisione[hidden]{display:none}
+.condivisione canvas{display:block;width:100%;height:auto;border-radius:var(--raggio);border:1px solid var(--bordo)}
+.condivisione .azioni{margin:1rem 0 .5rem}
+.condivisione .esito{min-height:1.5em;margin:0}
+
 /* Fine della lettura */
 .fine{margin:3rem 0 0;text-align:center}
 .fine button.primario{width:auto;padding-inline:2rem}
@@ -156,6 +163,9 @@ button:disabled{opacity:.6;cursor:wait}
   h2{font-size:1.8rem}
   section[aria-labelledby=t-modulo] form{padding:1.1rem}
   .risultato section h2{font-size:1.65rem}
+  .risultato .condivisione{grid-template-columns:1fr;gap:1.25rem}
+  .condivisione canvas{max-width:17rem;margin:0 auto}
+  .condivisione .azioni > *{width:100%}
   /* le tre schede restano su una riga */
   .sintesi{grid-template-columns:repeat(3,1fr);gap:.4rem}
   .sintesi div{padding:.6rem .6rem .7rem}
@@ -179,7 +189,7 @@ button:disabled{opacity:.6;cursor:wait}
   --cielo:linear-gradient(180deg,#ffd8b4 0%,#ffe9d6 38%,#fff6ee 70%,#fff 100%);
   }
   body{background:#fff;font-size:11pt}
-  .salta,.testata,#modulo,.intro,.azioni,#t-modulo,#errore,button,form,.pianeta,.indice,.didascalia,.fine,.posizioni{display:none!important}
+  .salta,.testata,#modulo,.intro,.azioni,#t-modulo,#errore,button,form,.pianeta,.indice,.didascalia,.fine,.posizioni,.risultato .condivisione{display:none!important}
   .legenda li.scelto{background:none}
   #ruota{break-inside:avoid}
   .legenda li{break-inside:avoid}

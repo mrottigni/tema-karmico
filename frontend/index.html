@@ -163,6 +163,18 @@
       </table>
       <p id="r-sistema" class="aiuto"></p>
     </details>
+    <section id="condivisione" class="condivisione" aria-labelledby="t-condivisione" hidden>
+      <canvas id="immagine" width="1080" height="1350" role="img"></canvas>
+      <div>
+        <h2 id="t-condivisione">Condividi i tuoi Nodi</h2>
+        <p>Un'immagine da mandare agli amici o da pubblicare. Contiene solo i segni: niente nome né dati di nascita.</p>
+        <div class="azioni">
+          <a id="whatsapp" class="bottone" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Scrivi su WhatsApp</a>
+          <button type="button" id="immagine-invia">Salva l'immagine</button>
+        </div>
+        <p id="immagine-esito" class="esito" role="status"></p>
+      </div>
+    </section>
     <div id="r-sezioni"></div>
     <div class="fine">
       <button type="button" id="nuovo" class="primario">Calcola un altro tema</button>
@@ -193,6 +205,7 @@
   <p>Dati geografici: <a href="https://www.geonames.org" rel="noopener">GeoNames</a> (CC BY 4.0)</p>
 </footer>
 <script src="wheel.js"></script>
+<script src="immagine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

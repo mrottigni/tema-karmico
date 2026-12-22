@@ -12,6 +12,8 @@ const el = {
   avvisi: $("r-avvisi"), ruota: $("ruota"), sezioni: $("r-sezioni"), copia: $("copia"),
   stampa: $("stampa"), esito: $("copia-esito"), avanzate: document.querySelector("details.avanzate"),
   indice: $("r-indice"), legenda: $("r-legenda"), didascalia: $("ruota-didascalia"), tornaSu: $("torna-su"),
+  condivisione: $("condivisione"), immagine: $("immagine"), whatsapp: $("whatsapp"),
+  immagineInvia: $("immagine-invia"), immagineEsito: $("immagine-esito"),
   nuovo: $("nuovo"), tabella: $("r-posizioni"), sistema: $("r-sistema"),
 };
 const TITOLO = document.title;
@@ -441,9 +443,56 @@ function render(data, body) {
     el.sezioni.appendChild(sec);
   });
 
+  preparaCondivisione(data, body);
+
   el.risultato.hidden = false;
   el.titolo.focus();
   el.risultato.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+// ---------- Immagine e messaggio da condividere ----------
+
+const INDIRIZZO = document.querySelector("link[rel=canonical]").href;
+let filePronto = null;  // l'immagine come file, pronta prima del tocco: il telefono chiede che la condivisione sia immediata
+let immagineSeq = 0;
+
+// Nel messaggio e nell'immagine vanno solo i segni e l'indirizzo del sito, mai il link con i dati di nascita.
+async function preparaCondivisione(data, body) {
+  const seq = ++immagineSeq;
+  filePronto = null;
+  el.condivisione.hidden = true;
+  el.immagineEsito.textContent = "";
+  const segno = (k) => { const p = data.ruota.punti.find((x) => x.chiave === k); return p ? cap(p.segno) : ""; };
+  const nodoNord = segno("nodo_nord"), nodoSud = segno("nodo_sud");
+  if (!nodoNord || !nodoSud || typeof window.disegnaImmagine !== "function") return;
+
+  // Senza l'ora la Luna può essere nel segno sbagliato e l'Ascendente non c'è: non si pubblicano.
+  const altri = [["Sole", segno("sole")]];
+  if (body.ora) altri.push(["Luna", segno("luna")]);
+  if (data.sintesi.ascendente) altri.push(["Ascendente", cap(data.sintesi.ascendente)]);
+
+  const messaggio = "Il mio Nodo Sud è in " + nodoSud + " (da dove vengo) e il mio Nodo Nord in " + nodoNord +
+    " (verso dove vado). Scopri il tuo tema karmico, è gratis: " + INDIRIZZO;
+  el.whatsapp.href = "https://wa.me/?text=" + encodeURIComponent(messaggio);
+  el.immagine.setAttribute("aria-label", "Il mio tema karmico: Nodo Sud in " + nodoSud + ", Nodo Nord in " + nodoNord +
+    altri.map(([k, v]) => ", " + k + " in " + v).join(""));
+
+  const tela = document.createElement("canvas");  // a parte: un calcolo più recente non si mescola a questo
+  let blob = null;
+  try {
+    await window.disegnaImmagine(tela, { nodoNord, nodoSud, altri });
+    blob = await new Promise((ok) => tela.toBlob(ok, "image/png"));
+  } catch { /* senza immagine il riquadro resta nascosto */ }
+  if (seq !== immagineSeq || !blob) return;
+  el.immagine.getContext("2d").drawImage(tela, 0, 0);
+  filePronto = new File([blob], "tema-karmico.png", { type: "image/png" });
+  el.immagineInvia.textContent = condividiFile() ? "Condividi l'immagine" : "Salva l'immagine";
+  el.condivisione.hidden = false;
+}
+
+// Sul telefono si apre il menu di condivisione con l'immagine; sul computer si scarica.
+function condividiFile() {
+  return condividi && typeof navigator.canShare === "function" && navigator.canShare({ files: [filePronto] });
 }
 
 // ---------- Eventi ----------
@@ -471,6 +520,26 @@ el.copia.addEventListener("click", async () => {
     el.esito.textContent = "Copia non riuscita: copia l'indirizzo dalla barra del browser";
   }
   setTimeout(() => { el.esito.textContent = ""; }, 4000);
+});
+
+el.immagineInvia.addEventListener("click", async () => {
+  if (!filePronto) return;
+  if (condividiFile()) {
+    try {
+      await navigator.share({ files: [filePronto] });
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;  // chiuso dall'utente: niente da fare
+    }
+  }
+  const url = URL.createObjectURL(filePronto);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filePronto.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  el.immagineEsito.textContent = "Immagine salvata tra i download";
+  setTimeout(() => { el.immagineEsito.textContent = ""; }, 4000);
 });
 
 el.stampa.addEventListener("click", () => window.print());
