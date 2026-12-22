@@ -1,7 +1,7 @@
 # Contenitore di produzione di Tema karmico (si costruisce dalla radice del repository):
 #   docker build -f deploy/Dockerfile -t tema-karmico:AAAAMMGG .
 # Servono i dati in backend/data (cities.sqlite ed ephe/): vedi README, "Ricostruire i dati".
-# Il contenitore non scrive nulla e non ha bisogno di internet.
+# Il contenitore scrive solo i totali delle visite in /dati (un volume) e non ha bisogno di internet.
 
 FROM python:3.12-slim AS compila
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
@@ -13,7 +13,8 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TK_FRONTEND=1
 COPY --from=compila /wheels /wheels
 RUN pip install --no-cache-dir --no-index /wheels/* && rm -rf /wheels \
-    && useradd --system --uid 10002 --no-create-home temakarmico
+    && useradd --system --uid 10002 --no-create-home temakarmico \
+    && mkdir /dati && chown temakarmico /dati
 
 WORKDIR /app
 COPY LICENSE /app/LICENSE

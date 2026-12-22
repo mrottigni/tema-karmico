@@ -1,7 +1,9 @@
 """API del tema natale karmico. I dati di nascita non vengono mai registrati nei log."""
 import asyncio
+import logging
 import mimetypes
 import os
+import sqlite3
 from contextlib import asynccontextmanager
 import threading
 import time as _time
@@ -20,9 +22,11 @@ from app.ephem import init_ephe
 from app.places import Places
 from app.ratelimit import RateLimiter
 from app.readings import Readings
+from app.statistiche import Statistiche, pagine_html
 from app.timeconv import local_to_utc
 
 ROOT = Path(__file__).resolve().parents[2]
+log = logging.getLogger("uvicorn.error")
 
 # L'immagine slim non conosce woff2: senza questa riga i caratteri uscirebbero come octet-stream.
 mimetypes.add_type("font/woff2", ".woff2")
@@ -105,6 +109,19 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
     # dei calcoli; i due limiti sono separati, così le ricerche non consumano i calcoli e viceversa.
     limiti = {"ricerche": RateLimiter(120), "calcoli": RateLimiter(30)}
 
+    frontend = ROOT / "frontend"
+    # Senza TK_STATS_DB il contatore delle visite è spento (sviluppo e test).
+    db_statistiche = os.environ.get("TK_STATS_DB")
+    statistiche = Statistiche(Path(db_statistiche), pagine_html(frontend)) if db_statistiche else None
+
+    def salva_statistiche() -> None:
+        # Un disco pieno o non scrivibile non deve mai fermare il sito.
+        if statistiche:
+            try:
+                statistiche.salva()
+            except sqlite3.Error as exc:
+                log.warning("Statistiche non salvate: %s", exc)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         # Gli IP del limitatore si cancellano ogni minuto anche se non arrivano richieste.
@@ -113,11 +130,13 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
                 await asyncio.sleep(60)
                 for limiter in limiti.values():
                     limiter.pulisci(_time.monotonic())
+                await asyncio.to_thread(salva_statistiche)
         compito = asyncio.create_task(pulizia())
         try:
             yield
         finally:
             compito.cancel()
+            salva_statistiche()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.places = places
@@ -149,6 +168,8 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
         risposta.headers.setdefault(
             "Cache-Control", "no-store" if request.url.path.startswith("/api/") else "no-cache"
         )
+        if statistiche:
+            statistiche.registra(request.method, request.url.path, risposta.status_code, request.headers)
         return risposta
 
     @app.exception_handler(RequestValidationError)
@@ -209,7 +230,6 @@ def create_app(data_dir: Path, testi_dir: Path, cities_db: Path | None = None) -
             ],
         }
 
-    frontend = ROOT / "frontend"
     # TK_FRONTEND=1 nel contenitore di produzione, TK_DEV=1 in sviluppo: l'app consegna anche le pagine.
     if "1" in (os.environ.get("TK_FRONTEND"), os.environ.get("TK_DEV")) and frontend.is_dir():
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")

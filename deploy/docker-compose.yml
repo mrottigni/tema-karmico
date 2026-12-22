@@ -10,6 +10,11 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=16m,noexec,nosuid,nodev
+    # Unica cosa che si scrive: i totali giornalieri delle visite (niente IP ne' dati di nascita).
+    environment:
+      TK_STATS_DB: /dati/statistiche.sqlite
+    volumes:
+      - statistiche:/dati
     cap_drop:
       - ALL
     security_opt:
@@ -52,6 +57,10 @@ services:
       - traefik.http.middlewares.karmico-limite.ratelimit.burst=60
       # Le richieste sono di poche decine di byte.
       - traefik.http.middlewares.karmico-corpo.buffering.maxRequestBodyBytes=8192
+
+volumes:
+  statistiche:
+    name: tema-karmico-statistiche
 
 networks:
   tema:

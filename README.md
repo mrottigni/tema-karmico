@@ -64,7 +64,7 @@ servizi), con una rete Docker sua. Traefik fa https (Let's Encrypt), HSTS, un li
 (180 richieste al minuto per IP, contando anche pagine e caratteri) e rifiuta corpi oltre 8 KB; l'app aggiunge le altre intestazioni di sicurezza e il suo
 limite (per IP, sull'IP che Traefik scrive in `X-Real-IP` scartando quello del client: 120 ricerche di città
 e 30 calcoli al minuto, contati a parte).
-Il contenitore non pubblica porte, non scrive su disco, non tiene registri degli accessi e non ha bisogno di
+Il contenitore non pubblica porte, scrive su disco solo i totali delle visite (vedi "Statistiche"), non tiene registri degli accessi e non ha bisogno di
 internet: l'immagine contiene già città ed effemeridi, quindi si costruisce qui e si porta sulla VPS.
 
 **Su questo computer** (Git Bash, dalla radice del repository; `V` è la data di oggi):
@@ -122,6 +122,9 @@ Git Bash scrive ` *nome` e non coinciderebbe con quella calcolata su Linux.)
    `http://` risponde 404 invece di rimandare a https, Traefik non ha il rimando generale: va aggiunto (decisione da
    prendere, perché toccherebbe la configurazione comune).
 
+**Dalla versione 20261222** serve anche il nuovo `docker-compose.yml` (volume delle statistiche): copialo in
+`/docker/tema-karmico/` prima di `docker compose up -d`.
+
 **Aggiornamenti:** su questo computer gli stessi comandi con una nuova `V`; sulla VPS solo il passo 2 (con il
 nuovo nome del file), poi in `/docker/tema-karmico/.env` cambia `TEMA_VERSIONE` e
 `docker compose up -d`. Per tornare indietro basta rimettere la versione precedente (resta caricata finché non la
@@ -136,6 +139,20 @@ dominio del sito: se cambia, vanno aggiornati.
 
 La CSP (in `backend/app/main.py`) vieta script e stili inline: il frontend è scritto di conseguenza, non aggiungere
 `<style>`, `style="..."` o gestori `onclick=`.
+
+## Statistiche
+
+Con `TK_STATS_DB` impostata (lo fa `deploy/docker-compose.yml`) l'app conta le aperture di ogni pagina, i temi
+calcolati e i siti di provenienza. Salva solo totali giornalieri, ogni minuto, nel volume
+`tema-karmico-statistiche`: niente IP, orari, browser o dati di nascita. Quindi conta le aperture, non le persone;
+anche aprire un link condiviso conta come tema calcolato. I robot che si dichiarano sono esclusi.
+Se cambi ciò che si salva, aggiorna `frontend/privacy.html`.
+
+Per leggere gli ultimi 30 giorni, sulla VPS:
+
+```bash
+cd /docker/tema-karmico && docker compose exec tema-karmico python backend/app/statistiche.py 30
+```
 
 ## Licenza e codice sorgente (AGPL-3.0)
 
