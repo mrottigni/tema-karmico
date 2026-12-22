@@ -11,7 +11,7 @@
     c.font = font;
     c.fillStyle = colore;
     if ("letterSpacing" in c) c.letterSpacing = spaziatura || "0px";
-    c.fillText(str, x, y);
+    c.fillText(str, x + (parseFloat(spaziatura) || 0) / 2, y);  // lo spazio dopo l'ultima lettera sposterebbe il centro
   }
 
   function pianeta(c) {

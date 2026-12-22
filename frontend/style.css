@@ -163,7 +163,7 @@ button:disabled{opacity:.6;cursor:wait}
   h2{font-size:1.8rem}
   section[aria-labelledby=t-modulo] form{padding:1.1rem}
   .risultato section h2{font-size:1.65rem}
-  .risultato .condivisione{grid-template-columns:1fr;gap:1.25rem}
+  .risultato .condivisione{grid-template-columns:1fr;gap:1.25rem;text-align:center}
   .condivisione canvas{max-width:17rem;margin:0 auto}
   .condivisione .azioni > *{width:100%}
   /* le tre schede restano su una riga */
